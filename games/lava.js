@@ -178,12 +178,12 @@
 
     function openChamber() {
       entryScore = score;
-      if (!powerBag.length) powerBag = shuffle(Object.keys(powers));
+      if (!powerBag.length) powerBag = shuffle(Object.keys(powers), context.random);
       const pair = powerBag.splice(0, 2);
       layout = chambers[level][1].flatMap((row, y) => Array.from(row).flatMap((kind, x) => kind === '.' ? [] : [{
         x: 13 + x * 65, y: 23 + y * 32, w: 61, h: 28, kind, row: y,
       }]));
-      const ordinaryBricks = shuffle(layout.filter(brick => brick.kind === 'B'));
+      const ordinaryBricks = shuffle(layout.filter(brick => brick.kind === 'B'), context.random);
       ordinaryBricks.slice(0, 4 + Math.floor(level / 8)).forEach((brick, index) => { brick.kind = pair[index % pair.length]; });
       guideTitle.textContent = `Brick powers · ${pair.map(kind => powers[kind].badge).join(' + ')}`;
       build();

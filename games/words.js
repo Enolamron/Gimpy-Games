@@ -17,7 +17,7 @@
   ];
 
   games.letterbox = context => {
-    const secret = pick(runeAnswers);
+    const secret = pick(runeAnswers, context.random);
     const attempts = 6;
     const wordLength = secret.length;
     const keys = new Map();
@@ -124,6 +124,7 @@
       draft = '';
       ended = won || row === attempts;
       if (ended) keyboard.querySelectorAll('button').forEach(key => { key.disabled = true; });
+      if (ended && context.challenge) context.finishScore(won ? 7 - row : 0);
       const left = attempts - row;
       context.status(won ? `Spellbook unlocked in ${row} ${row === 1 ? 'cast' : 'casts'}!` : ended ? `The sealed word was ${secret}.` : `${left} ${left === 1 ? 'cast' : 'casts'} left.`, won);
     }
@@ -140,7 +141,7 @@
   const directions = [-1, 0, 1].flatMap(y => [-1, 0, 1].map(x => [x, y])).filter(([x, y]) => x || y);
 
   games['word-search'] = context => {
-    const [theme, words] = pick(Object.entries(themes));
+    const [theme, words] = pick(Object.entries(themes), context.random);
     const size = 11;
     const indexAt = (row, column) => row < 0 || row >= size || column < 0 || column >= size ? -1 : row * size + column;
     let letters;
@@ -157,12 +158,12 @@
           }
         }
         if (!choices.length) return false;
-        pick(choices).forEach((index, step) => { letters[index] = word[step]; });
+        pick(choices, context.random).forEach((index, step) => { letters[index] = word[step]; });
         return true;
       });
       if (placed) break;
     }
-    letters = letters.map(letter => letter || pick('ABCDEFGHIJKLMNOPQRSTUVWXYZ'));
+    letters = letters.map(letter => letter || pick('ABCDEFGHIJKLMNOPQRSTUVWXYZ', context.random));
     const board = surface(context, size, 'word-search-board');
     const wordList = element('ul', 'word-list');
     const labels = new Map(words.map(word => [word, element('li', '', word)]));
@@ -202,6 +203,7 @@
       found.add(word);
       path.forEach(cell => cells[cell].classList.add('found'));
       labels.get(word).classList.add('found');
+      if (found.size === words.length && context.challenge) context.finishScore(1);
       context.status(found.size === words.length ? `You found all ${words.length} words!` : `${word} found. ${found.size} of ${words.length} complete.`, found.size === words.length);
     }
   };
@@ -212,8 +214,8 @@
     const size = 9;
     const center = 40;
     const committed = Array(81).fill('');
-    const bag = shuffle('AAAAAABBCCDDDEEEEEEEEEFFGGHHIIIIIIJKLLLMMNNNNOOOOOOPPQR RRRSSSSTTTTTUUUVVWWXYYZ'.replaceAll(' ', ''));
-    const rack = shuffle('STARENO');
+    const bag = shuffle('AAAAAABBCCDDDEEEEEEEEEFFGGHHIIIIIIJKLLLMMNNNNOOOOOOPPQR RRRSSSSTTTTTUUUVVWWXYYZ'.replaceAll(' ', ''), context.random);
+    const rack = shuffle('STARENO', context.random);
     const tentative = new Map();
     let selected = -1;
     let score = 0;
@@ -232,7 +234,7 @@
     const undo = button('Recall tiles', () => { tentative.clear(); selected = -1; render(); });
     const exchange = button('Swap rack', () => {
       const fresh = Array.from({ length: rack.length }, () => bag.pop());
-      bag.unshift(...shuffle(rack));
+      bag.unshift(...shuffle(rack, context.random));
       rack.splice(0, rack.length, ...fresh);
       selected = -1;
       context.status(`Rack swapped. Score: ${score}`);
@@ -324,6 +326,7 @@
       ended = true;
       tentative.clear();
       context.status(`Finished with ${score} points.`, score > 0);
+      if (context.challenge) context.finishScore(score);
       render();
     }
   };

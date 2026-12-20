@@ -23,8 +23,8 @@ window.GimpyDeck = (() => {
     10: [0, 2, 3, 4, 5, 9, 10, 11, 12, 14],
   };
 
-  function shuffled() {
-    return shuffle(suits.flatMap(suit => Array.from({ length: 13 }, (_, index) => ({ suit, rank: index + 1 }))));
+  function shuffled(random) {
+    return shuffle(suits.flatMap(suit => Array.from({ length: 13 }, (_, index) => ({ suit, rank: index + 1 }))), random);
   }
 
   function art(path, className) {

@@ -27,9 +27,10 @@
     return tile;
   }
 
+  window.GimpyWild = { clans, card: wildCard };
+
   games.wild = context => {
-    const cards = clanIds.flatMap(clan => ['0', '1', '2', '3', '4', '5', '6', 'bonk', 'toll', '1', '2', '3', '4', '5', '6', 'bonk', 'toll'].map(rune => ({ clan, rune })));
-    let deck = shuffle([...cards, ...Array.from({ length: 6 }, () => ({ clan: 'wild', rune: 'wild' }))]);
+    let deck = shuffle(GimpyMatchRules.dealWildCards());
     const you = deck.splice(0, 7);
     const goozle = deck.splice(0, 7);
     const discards = deck.splice(deck.findIndex(card => !special[card.rune]), 1);
@@ -67,7 +68,7 @@
     render();
 
     function usable(card) {
-      return card.clan === 'wild' || card.clan === activeClan || card.rune === discards.at(-1).rune;
+      return GimpyMatchRules.wildUsable(card, activeClan, discards.at(-1));
     }
 
     function drawOne() {
@@ -221,7 +222,7 @@
 
     function rollDice() {
       if (rolls === 3 || scored.size === rules.length || holds.every(Boolean)) return;
-      values.forEach((_, index) => { if (!holds[index]) values[index] = 1 + Math.floor(Math.random() * 6); });
+      values.forEach((_, index) => { if (!holds[index]) values[index] = 1 + Math.floor(context.random() * 6); });
       rolls++;
       context.status(rolls === 3 ? 'Pick an unused score row.' : 'Hold any dice, reroll, or pick a score row.');
       render();
@@ -315,6 +316,7 @@
         finished = true;
         lit.clear();
         context.score(score);
+        if (context.challenge) context.finishScore(score);
         context.status(`Dinner’s ready! You caught ${score} points of fireflies.`, score > 0);
         render();
         return;
@@ -322,7 +324,7 @@
       for (const [index, bug] of lit) if (now >= bug.until) lit.delete(index);
       if (now >= nextBug) {
         const empty = pads.flatMap((_, index) => lit.has(index) ? [] : [index]);
-        if (empty.length) lit.set(pick(empty), { gold: Math.random() < .23, until: now + 750 + Math.random() * 370 });
+        if (empty.length) lit.set(pick(empty, context.random), { gold: context.random() < .23, until: now + 750 + context.random() * 370 });
         nextBug = now + Math.max(290, 650 - (duration - (end - now)) / 85);
       }
       const left = Math.ceil((end - now) / 1000);

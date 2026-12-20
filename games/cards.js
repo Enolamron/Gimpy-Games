@@ -23,6 +23,7 @@
     let won = 0;
     let lost = 0;
     let tied = 0;
+    const challengeHands = 5;
     const table = element('div', 'card-table blackjack-table');
     const dealers = cardRow('Dealer');
     const players = cardRow('Your hand');
@@ -49,7 +50,7 @@
     }
 
     function deal() {
-      deck = shuffled();
+      deck = shuffled(context.random);
       player = [deck.pop(), deck.pop()];
       dealer = [deck.pop(), deck.pop()];
       resolved = false;
@@ -77,6 +78,10 @@
       if (result === 'win') won++;
       else if (result === 'lose') lost++;
       else tied++;
+      if (context.challenge) {
+        context.score(won);
+        if (won + lost + tied === challengeHands) context.finishScore(won);
+      }
       context.status(message, result === 'win');
       render();
     }
@@ -86,9 +91,9 @@
       dealers.title.textContent = resolved ? `Dealer · ${total(dealer)}` : 'Dealer';
       showHand(players.row, player);
       showHand(dealers.row, dealer, !resolved);
-      stats.textContent = `Wins: ${won} · Losses: ${lost} · Pushes: ${tied}`;
+      stats.textContent = `Wins: ${won} · Losses: ${lost} · Pushes: ${tied}${context.challenge ? ` · ${won + lost + tied}/${challengeHands} hands` : ''}`;
       hit.disabled = stay.disabled = resolved;
-      redeal.disabled = !resolved;
+      redeal.disabled = !resolved || (context.challenge && won + lost + tied >= challengeHands);
     }
 
     function showHand(row, cards, hideHoleCard = false) {
@@ -142,7 +147,7 @@
   };
 
   games.solitaire = context => {
-    let stock = shuffled();
+    let stock = shuffled(context.random);
     const columns = Array.from({ length: 7 }, (_, index) => Array.from({ length: index + 1 }, (_, position) => ({ ...stock.pop(), up: position === index })));
     const waste = [];
     const foundations = Array.from({ length: 4 }, () => []);
@@ -223,6 +228,7 @@
       moves++;
       message = '';
       won = foundations.every(pile => pile.length === 13);
+      if (won && context.challenge) context.finishScore(1);
       render();
       return true;
     }

@@ -26,6 +26,14 @@
 .room-content .four-cell { cursor: default; }
 .room-content .tic-board .cell:disabled { opacity: 1; }
 .room-content .online-status { font-size: 1.2rem; color: #fae2ac; }
+.room-play { display: grid; justify-items: center; gap: 8px; width: 100%; min-width: 0; }
+.room-play > .game-status { justify-self: start; }
+.room-play .cell:disabled, .room-play .memory-card:disabled { opacity: 1; }
+.room-play .memory-card.friend-match { border-color: #c5a1e9; box-shadow: 0 0 0 1px #c5a1e9; }
+.room-play .wild-choices .online-copy { flex: 0 0 100%; text-align: center; }
+.challenge-clock { padding: 4px 7px; border: 1px solid #8f675a; border-radius: 6px; color: #ffdea7; font-variant-numeric: tabular-nums; }
+.challenge-stage { width: 100%; min-width: 0; }
+.challenge-stage:empty, .room-play > .game-status:empty { display: none; }
 .online-actions { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
 .online-status { margin: 0; font-weight: 700; color: #f4d3a8; }
 .online-panel > .online-status:not(:empty) { margin-top: 9px; }
@@ -78,7 +86,7 @@
 @media (max-width: 650px) {
   .main-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .multiplayer-toolbar { flex-wrap: wrap; }
-  .multiplayer-toolbar .game-status { width: 100%; }
+  .multiplayer-toolbar .game-status { flex: 1 1 105px; }
   .multiplayer-toolbar .game-actions { flex-wrap: wrap; }
   .online-actions .control { min-height: 44px; }
 }

@@ -65,7 +65,7 @@
     function nextRound() {
       phase = 'watch';
       position = 0;
-      pattern.push(pick([0, 1, 2, 3]));
+      pattern.push(pick([0, 1, 2, 3], context.random));
       const interval = Math.max(440, 730 - pattern.length * 16);
       render();
       context.status(`Round ${pattern.length} · Watch the pads.`);
@@ -83,6 +83,7 @@
       if (pattern[position] !== index) {
         phase = 'lost';
         context.status(`Wrong pad. You completed ${score} ${score === 1 ? 'round' : 'rounds'}.`);
+        if (context.challenge) context.finishScore(score);
         render();
         return;
       }

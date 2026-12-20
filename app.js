@@ -271,74 +271,30 @@
       status.textContent = '';
       score.hidden = true;
       score.replaceChildren();
-      const lifetime = new AbortController();
-      const timers = new Set();
-      let pausedAt = null;
-      let pauseDuration = 0;
-      const clock = () => (pausedAt ?? performance.now()) - pauseDuration;
-      function schedule(timer) {
-        timer.handle = setTimeout(() => {
-          timers.delete(timer);
-          timer.callback();
-        }, Math.max(0, timer.due - clock()));
-      }
-      rules.addEventListener('rules-open', () => {
-        if (pausedAt !== null) return;
-        pausedAt = performance.now();
-        for (const timer of timers) clearTimeout(timer.handle);
-      }, { signal: lifetime.signal });
-      rules.addEventListener('close', () => {
-        if (pausedAt === null || rules.open) return;
-        pauseDuration += performance.now() - pausedAt;
-        pausedAt = null;
-        timers.forEach(schedule);
-      }, { signal: lifetime.signal });
-      const context = {
-        body,
-        now: clock,
-        onRulesOpen(handler) {
-          rules.addEventListener('rules-open', handler, { signal: lifetime.signal });
-        },
+      best.textContent = state.best[item.id] ? `Best score: ${state.best[item.id]}` : '';
+      state.cleanup = Playroom.mount(item.id, body, {
+        rules,
         status(message, win = false) {
           status.textContent = message;
           status.classList.toggle('success', win);
         },
-        score(score) {
-          if (score > (state.best[item.id] || 0)) {
-            state.best[item.id] = score;
-            best.textContent = `Best score: ${score}`;
+        score(points) {
+          if (points > (state.best[item.id] || 0)) {
+            state.best[item.id] = points;
+            best.textContent = `Best score: ${points}`;
             persist();
           }
         },
-        finishScore(points) {
+        finishScore(points, signal) {
           if (!GimpyOnline.scoreGames.includes(item.id)) return;
           score.hidden = false;
-          GimpyOnline.scoreForm(score, item.id, points, lifetime.signal);
+          GimpyOnline.scoreForm(score, item.id, points, signal);
         },
         clearFinishedScore() {
           score.hidden = true;
           score.replaceChildren();
         },
-        key(handler) {
-          document.addEventListener('keydown', event => {
-            if (rules.open || event.target.closest?.('input, select, textarea, [contenteditable]')) return;
-            handler(event);
-          }, { signal: lifetime.signal });
-        },
-        later(callback, time) {
-          const timer = { callback, due: clock() + time };
-          timers.add(timer);
-          if (pausedAt === null) schedule(timer);
-        },
-      };
-      best.textContent = state.best[item.id] ? `Best score: ${state.best[item.id]}` : '';
-      const stopGame = games[item.id](context);
-      state.cleanup = () => {
-        lifetime.abort();
-        for (const timer of timers) clearTimeout(timer.handle);
-        if (rules.open) rules.close();
-        stopGame?.();
-      };
+      });
       if (focus) body.focus();
     }
     panel.append(toolbar, body, best, score, rules);
@@ -374,7 +330,7 @@
     document.title = item ? `${item.name} — Gimpy Games` : 'Gimpy Games — Gimpy Realms';
     if (item) {
       search.value = '';
-      if (section === 'room') state.cleanup = GimpyOnline.roomPage(main, item, room);
+      if (section === 'room') state.cleanup = GimpyOnline.roomPage(main, item, room, () => makeRules(item));
       else renderGame(item);
     } else if (state.page === 'scores') state.cleanup = GimpyOnline.leaderboard(main, catalog, state.best);
     else renderLibrary();

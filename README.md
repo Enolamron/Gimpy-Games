@@ -14,7 +14,13 @@ Share the ZIP through Google Drive for downloading. To publish a click-to-play l
 
 ## Online play and scores
 
-**Ember vs. Splash** and **Bonkbone’s Bone Lines** have a **Multiplayer** option. Create a room and use **Share invite** on devices that have a share menu, or **Copy link**. Your friend opens the link and taps **Join game** to take the second seat. Returning to the same invite in the same browser offers **Rejoin game** for either player. Each room stays open for 24 hours and supports rematches.
+All 20 games have a **Multiplayer** option. Create a room and use **Messenger**, **Share invite** on supported devices, or **Copy link**. Your friend opens the link and taps **Join game** to take the second seat. Returning to the same invite in the same browser offers **Rejoin game** for either player. Each room stays open for 24 hours and supports rematches.
+
+- **Shared matches** cover Four in a Row, Tic-Tac-Toe, Checkers, Reversi, Critter Doubles, and Wild Deck. The server validates turns and keeps facedown cards and the other player’s hand private.
+- **Puzzle races** cover Sudoku, Reed Hunt, Solitaire, Hidden Mosaic, Luregob’s Grotto, and Ruin Slide. Both players get the same puzzle, and the first to solve it wins.
+- **Score challenges** cover Rune Riddle, Word Forge, Blackjack, Crystal Crush, Lava Smash, Wind Chimes, Bone Roll, and Firefly Feast. Compare points from the same starting setup on a shared clock. Blackjack compares hands won across five deals.
+
+Both players tap **Ready** before a challenge starts. A challenge’s clock continues while a player is away. Reopening the room preserves posted points and the clock. The playable board starts again from the same setup if the page was closed or refreshed.
 
 **Magmunch’s Lava Smash** and **Bonkbone’s Bone Roll** offer **Post score** after a run. Pick a nickname to submit your score to the weekly and all-time leaderboards. The weekly board starts on Monday in UTC. Each player’s highest score for the selected period appears once. These are community-submitted scores. **On this device** shows the browser’s personal best, including scores from offline play.
 

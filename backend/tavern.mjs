@@ -34,11 +34,12 @@ export function createApi(sql, clock = Date.now) {
 
   const one = (statement, ...bindings) => Array.from(sql.exec(statement, ...bindings))[0];
 
-  function roomView(row, player) {
+  function roomView(row, player, now) {
     const seat = player === row.host ? 1 : player === row.guest && player ? 2 : 0;
+    const match = seat ? JSON.parse(row.match) : null;
     return {
       id: row.id, game: row.game, seat, occupied: Boolean(row.guest),
-      version: row.version, match: seat ? JSON.parse(row.match) : null,
+      version: row.version, match: match ? rules.view(row.game, match, seat, now) : null, now,
     };
   }
 
@@ -60,7 +61,6 @@ export function createApi(sql, clock = Date.now) {
     if (api !== 'api' || path.length > 4) return error('Page not found.', 404);
     const token = request.headers.get('Authorization')?.replace(/^Bearer /, '');
     const player = token && uuid.test(token) ? token : null;
-    const now = clock();
     let body = {};
     if (request.method === 'POST') {
       if (!player) return error('This browser has no player session.', 401);
@@ -74,6 +74,9 @@ export function createApi(sql, clock = Date.now) {
         return error('Invalid request.', 400);
       }
     } else if (request.method !== 'GET') return error('Method not allowed.', 405);
+    const now = clock();
+
+    if (resource === 'games' && !id && request.method === 'GET') return json({ games: Object.keys(rules.games) });
 
     if (resource === 'scores' && Object.hasOwn(scoreLimits, id) && !action) {
       const period = url.searchParams.get('period') === 'all' ? 'all' : 'week';
@@ -98,19 +101,26 @@ export function createApi(sql, clock = Date.now) {
       const roomId = replay ?? crypto.randomUUID();
       const existing = one('SELECT * FROM rooms WHERE id = ?', roomId);
       if (existing) {
-        if (existing.game === body.game && existing.host === player) return json(roomView(existing, player));
+        if (existing.game === body.game && existing.host === player) return json(roomView(existing, player, now));
         return error('Couldn’t create that room. Start a new one.', 409);
       }
       const recent = one('SELECT COUNT(*) AS count FROM rooms WHERE host = ? AND created > ?', player, now - 60_000);
       if (recent.count >= 5) return error('Wait a minute before opening another room.', 429);
       sql.exec(`INSERT INTO rooms (id, game, host, match, created, expires) VALUES (?, ?, ?, ?, ?, ?)`,
         roomId, body.game, player, JSON.stringify(rules.start(body.game)), now, now + day);
-      return json(roomView(one('SELECT * FROM rooms WHERE id = ?', roomId), player), 201);
+      return json(roomView(one('SELECT * FROM rooms WHERE id = ?', roomId), player, now), 201);
     }
 
     const row = uuid.test(id ?? '') ? one('SELECT * FROM rooms WHERE id = ? AND expires > ?', id, now) : null;
     if (!row) return error('This room has expired or the invite is invalid.', 404);
-    const current = roomView(row, player);
+    let match = JSON.parse(row.match);
+    const saveMatch = () => {
+      row.version++;
+      row.match = JSON.stringify(match);
+      sql.exec('UPDATE rooms SET match = ?, version = ? WHERE id = ?', row.match, row.version, id);
+    };
+    if (row.guest && rules.settle(row.game, match, now)) saveMatch();
+    const current = roomView(row, player, now);
     if (request.method === 'GET' && !action) return json(current);
     if (request.method !== 'POST') return error('Method not allowed.', 405);
 
@@ -121,18 +131,18 @@ export function createApi(sql, clock = Date.now) {
     } else if (action === 'move' || action === 'rematch') {
       if (!current.seat) return error('Join the room before playing.', 403);
       if (!current.occupied) return error('Wait for your friend to join.', 409);
-      let { match } = current;
       if (action === 'move') {
-        if (body.version !== current.version || match.turn !== current.seat) return error('The board changed. Check whose turn it is.', 409);
-        if (!rules.move(row.game, match, body.move)) return error('That move is unavailable.', 409);
+        const challenge = rules.games[row.game].challenge;
+        if (challenge ? body.round !== match.round : body.version !== current.version) return error('The match changed. Check the current round.', 409);
+        if (!rules.move(row.game, match, body.move, current.seat, now)) return error('That move is unavailable.', 409);
       } else {
         if (match.winner === null) return error('Finish the current round first.', 409);
         if (match.rematch.includes(current.seat)) return json(current);
         match.rematch.push(current.seat);
-        if (match.rematch.length === 2) match = rules.start(row.game, 3 - match.starter);
+        if (match.rematch.length === 2) match = rules.start(row.game, 3 - match.starter, (match.round ?? 1) + 1);
       }
-      sql.exec('UPDATE rooms SET match = ?, version = version + 1 WHERE id = ?', JSON.stringify(match), id);
+      saveMatch();
     } else return error('Page not found.', 404);
-    return json(roomView(one('SELECT * FROM rooms WHERE id = ?', id), player));
+    return json(roomView(one('SELECT * FROM rooms WHERE id = ?', id), player, now));
   };
 }

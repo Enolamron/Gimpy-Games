@@ -36,14 +36,14 @@
     return count();
   }
 
-  function sudokuPuzzle(holes) {
-    const order = () => shuffle([0, 1, 2]).flatMap(block => shuffle([0, 1, 2]).map(inner => block * 3 + inner));
+  function sudokuPuzzle(holes, random) {
+    const order = () => shuffle([0, 1, 2], random).flatMap(block => shuffle([0, 1, 2], random).map(inner => block * 3 + inner));
     const rows = order();
     const cols = order();
-    const values = shuffle(digits);
+    const values = shuffle(digits, random);
     const solution = grid(9, 9, (_, row, col) => values[(3 * rows[row] + Math.floor(rows[row] / 3) + cols[col]) % 9]);
     const puzzle = [...solution];
-    for (const index of shuffle(puzzle.map((_, index) => index))) {
+    for (const index of shuffle(puzzle.map((_, index) => index), random)) {
       puzzle[index] = 0;
       if (sudokuSolutions(puzzle) === 1) holes--;
       else puzzle[index] = solution[index];
@@ -59,8 +59,7 @@
     Object.keys(levels).forEach(level => difficulty.add(new Option(level)));
     difficulty.value = 'Medium';
     difficulty.addEventListener('change', reset);
-    const toolGroup = controls(context, difficulty);
-    toolGroup.classList.add('sudoku-tools');
+    if (!context.challenge) controls(context, difficulty).classList.add('sudoku-tools');
     const board = surface(context, 9, 'sudoku-grid');
     const cells = grid(9, 9, (index, row, col) => {
       const cell = button('', () => {
@@ -81,7 +80,7 @@
     reset();
 
     function reset() {
-      const deal = sudokuPuzzle(levels[difficulty.value]);
+      const deal = sudokuPuzzle(levels[difficulty.value], context.random);
       solution = deal.solution;
       given = deal.puzzle;
       values = [...given];
@@ -109,6 +108,7 @@
         if (values.every((value, index) => value === solution[index])) {
           ended = true;
           context.status('Sudoku solved!', true);
+          if (context.challenge) context.finishScore(1);
         } else {
           context.status(isWrong(current) ? `${value} doesn’t fit here. Tap again to clear it.` : 'Complete the grid.');
         }
@@ -176,7 +176,7 @@
 
     function addTile() {
       const empty = values.flatMap((value, index) => value ? [] : [index]);
-      if (empty.length) values[pick(empty)] = Math.random() < .9 ? 2 : 4;
+      if (empty.length) values[pick(empty, context.random)] = context.random() < .9 ? 2 : 4;
     }
 
     function move(key) {
@@ -208,6 +208,7 @@
       cells.forEach((cell, index) => { cell.textContent = values[index] || ''; cell.dataset.value = values[index]; });
       const won = values.includes(1024);
       ended = won || (values.every(Boolean) && values.every((value, index) => !neighbors(index, size).some(cell => values[cell] === value)));
+      if (ended && context.challenge) context.finishScore(score);
       context.status(won ? `You reached 1,024! Score: ${score}` : ended ? `Board full. Final score: ${score}` : `Score: ${score} · Goal: 1,024`, won);
       for (const control of pad.children) control.disabled = ended;
     }
@@ -227,7 +228,7 @@
   }
 
   games.nonogram = context => {
-    const pattern = pick(pictures).map(line => [...line].map(tile => tile === '#'));
+    const pattern = pick(pictures, context.random).map(line => [...line].map(tile => tile === '#'));
     const size = pattern.length;
     const across = pattern.map(runs);
     const down = pattern.map((_, col) => runs(pattern.map(row => row[col])));
@@ -256,7 +257,11 @@
       const mask = values.map(value => value === 1);
       ended = across.every((clue, row) => runs(mask.slice(row * size, (row + 1) * size)) === clue) &&
         down.every((clue, col) => runs(pattern.map((_, row) => mask[row * size + col])) === clue);
-      if (ended) { context.status('Picture complete!', true); marks.disabled = true; }
+      if (ended) {
+        context.status('Picture complete!', true);
+        marks.disabled = true;
+        if (context.challenge) context.finishScore(1);
+      }
       render();
     }
 
@@ -275,7 +280,7 @@
     let moves = 0;
     let ended = false;
     function flip(index) { [index, ...neighbors(index, size)].forEach(cell => { lights[cell] = !lights[cell]; }); }
-    do { shuffle(lights.map((_, index) => index)).slice(0, 7).forEach(flip); } while (!lights.some(Boolean));
+    do { shuffle(lights.map((_, index) => index), context.random).slice(0, 7).forEach(flip); } while (!lights.some(Boolean));
     const board = surface(context, size, 'lights-board');
     const cells = grid(size, size, index => button('', () => {
       if (ended) return;
@@ -288,6 +293,7 @@
 
     function render() {
       ended = !lights.some(Boolean);
+      if (ended && context.challenge) context.finishScore(1);
       cells.forEach((cell, index) => {
         cell.classList.toggle('lit', lights[index]);
         cell.setAttribute('aria-label', `Row ${Math.floor(index / size) + 1}, column ${index % size + 1}, ${lights[index] ? 'on' : 'off'}`);
@@ -306,7 +312,7 @@
     function swap(index) { [values[blank], values[index]] = [values[index], values[blank]]; blank = index; }
     do {
       for (let step = 0; step < 125; step++) {
-        const target = pick(neighbors(blank, size).filter(index => index !== previous));
+        const target = pick(neighbors(blank, size).filter(index => index !== previous), context.random);
         previous = blank;
         swap(target);
       }
@@ -340,6 +346,7 @@
 
     function render() {
       ended = values.every((value, index) => value === (index + 1) % 16);
+      if (ended && context.challenge) context.finishScore(1);
       cells.forEach((cell, index) => {
         numbers[index].textContent = values[index] || '';
         cell.classList.toggle('blank', index === blank);

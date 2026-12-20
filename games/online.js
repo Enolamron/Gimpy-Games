@@ -66,7 +66,7 @@ window.GimpyOnline = (() => {
     return status;
   }
 
-  function roomPage(root, item, id) {
+  function roomPage(root, item, id, makeRules) {
     const lifetime = new AbortController();
     const { signal } = lifetime;
     const path = id ? `rooms/${id}` : '';
@@ -75,6 +75,7 @@ window.GimpyOnline = (() => {
     let actionPending = false;
     let room;
     let paint;
+    const mode = rules.games[item.id].challenge;
     const page = element('section', 'online-page room-page');
     page.style.setProperty('--accent', item.accent);
     const top = element('header', 'online-hero');
@@ -116,7 +117,9 @@ window.GimpyOnline = (() => {
           if (!signal.aborted) status.textContent = error.message;
         } finally { create.disabled = false; }
       }, { className: 'control primary' });
-      explain('Play with a friend', 'Create a private two-player room, then share the invite with your friend.', create);
+      const intro = mode === 'race' ? 'Race to solve the same puzzle in a private room.' : mode === 'score' ?
+        'Play the same challenge side by side. The best score wins.' : 'Create a private two-player room, then share the invite with your friend.';
+      explain('Play with a friend', intro, create);
       return stop;
     }
 
@@ -157,21 +160,25 @@ window.GimpyOnline = (() => {
       room = result;
       status.textContent = '';
       paint = null;
-      if (room.occupied) paint = multiplayerBoard(content, item.id, play, rematch);
-      else renderLobby(content, item, id, status);
+      if (!room.occupied) renderLobby(content, item, id, status);
       refresh();
       schedule();
     }
 
     function refresh() {
-      if (room.occupied && !paint) paint = multiplayerBoard(content, item.id, play, rematch);
+      if (room.occupied && !paint) {
+        paint = ['tic', 'four'].includes(item.id) ? multiplayerBoard(content, item.id, play, rematch) :
+          GimpyOnlineMatch.create(content, item, play, rematch, signal, makeRules);
+      }
       paint?.(room, actionPending);
     }
 
     function schedule() {
       clearTimeout(pollTimer);
       if (signal.aborted || document.hidden) return;
-      const wait = room.match?.winner !== null && room.occupied ? 3500 : 1600;
+      let wait = room.match?.winner !== null && room.occupied ? 3500 : 1600;
+      const untilStart = room.match?.startsAt - room.now;
+      if (untilStart > 0 && untilStart < wait) wait = untilStart + 40;
       pollTimer = setTimeout(poll, wait);
     }
 
@@ -181,7 +188,7 @@ window.GimpyOnline = (() => {
       try {
         const latest = await request(path, { signal });
         if (signal.aborted) return;
-        if (latest.version >= room.version) room = latest;
+        if (latest.version > room.version || (latest.version === room.version && latest.now >= room.now)) room = latest;
         if (status.dataset.error === 'connection') { status.textContent = ''; delete status.dataset.error; }
         refresh();
       } catch (error) {
@@ -190,6 +197,7 @@ window.GimpyOnline = (() => {
           explain('Room expired', error.message, link('Create a room', `#room/${item.id}`));
           status.textContent = '';
           room = null;
+          stop();
           return;
         }
         status.dataset.error = 'connection';
@@ -201,23 +209,25 @@ window.GimpyOnline = (() => {
     }
 
     async function send(action, data) {
-      if (actionPending || !room) return;
+      if (actionPending || !room) return false;
       actionPending = true;
       refresh();
       try {
         const latest = await request(`${path}/${action}`, { data, signal });
-        if (signal.aborted || !room) return;
-        if (latest.version >= room.version) room = latest;
+        if (signal.aborted || !room) return false;
+        if (latest.version > room.version || (latest.version === room.version && latest.now >= room.now)) room = latest;
         status.textContent = '';
+        return true;
       } catch (error) {
         if (!signal.aborted) status.textContent = error.message;
+        return false;
       } finally {
         actionPending = false;
         if (!signal.aborted && room) { refresh(); poll(); }
       }
     }
 
-    function play(choice) { send('move', { move: choice, version: room.version }); }
+    function play(choice) { return send('move', { move: choice, version: room.version, round: room.match?.round }); }
     function rematch() { send('rematch', {}); }
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) clearTimeout(pollTimer);
@@ -235,7 +245,9 @@ window.GimpyOnline = (() => {
   function renderLobby(content, item, id, status) {
     const invite = new URL(location.href);
     invite.hash = `room/${item.id}/${id}`;
-    const intro = element('p', 'online-copy', 'Send this invite to your friend. The game starts when they tap Join game.');
+    const intro = element('p', 'online-copy', rules.games[item.id].challenge ?
+      'Send this invite to your friend. After they join, tap Ready to start the challenge together.' :
+      'Send this invite to your friend. The game starts when they tap Join game.');
     const input = element('input', 'online-input invite-link');
     input.type = 'url';
     input.readOnly = true;

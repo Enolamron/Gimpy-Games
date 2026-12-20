@@ -2,7 +2,7 @@
 
 (() => {
   const { games, grid, button, element, surface, controls, pick } = Playroom;
-  const { resultAt, landingIndex } = GimpyMatchRules;
+  const { resultAt, landingIndex, checkersJumps, checkersLegal, reversiLegal } = GimpyMatchRules;
 
   function addOpponent(context, change) {
     const select = element('select', 'control');
@@ -148,8 +148,6 @@
     }
   };
 
-  const fromXY = (x, y) => x < 0 || y < 0 || x >= 8 || y >= 8 ? -1 : y * 8 + x;
-
   games.checkers = context => {
     const values = grid(8, 8, (_, row, col) => (row + col) % 2 ? (row < 3 ? -1 : row > 4 ? 1 : 0) : 0);
     const board = surface(context, 8, 'checkers-board');
@@ -166,31 +164,7 @@
     const color = value => value > 0 ? 'Pebbles' : 'Moss';
     render();
 
-    function jumps(index, capture) {
-      const moves = [];
-      const row = Math.floor(index / 8);
-      const col = index % 8;
-      const piece = values[index];
-      const forward = -Math.sign(piece);
-      for (const dy of Math.abs(piece) === 2 ? [-1, 1] : [forward]) {
-        for (const dx of [-1, 1]) {
-          const step = fromXY(col + dx, row + dy);
-          if (step === -1) continue;
-          if (!capture && !values[step]) moves.push({ from: index, to: step, cut: -1 });
-          if (capture && Math.sign(values[step]) === -Math.sign(piece)) {
-            const landing = fromXY(col + 2 * dx, row + 2 * dy);
-            if (landing !== -1 && !values[landing]) moves.push({ from: index, to: landing, cut: step });
-          }
-        }
-      }
-      return moves;
-    }
-
-    function legal() {
-      const own = values.flatMap((piece, index) => Math.sign(piece) === turn ? [index] : []);
-      const captures = own.flatMap(index => jumps(index, true));
-      return captures.length ? captures : own.flatMap(index => jumps(index, false));
-    }
+    function legal() { return checkersLegal(values, turn); }
 
     function select(index) {
       if (ended) return;
@@ -207,7 +181,7 @@
       if (move.cut >= 0) {
         values[move.cut] = 0;
         quietMoves = 0;
-        const further = crowned ? [] : jumps(index, true);
+        const further = crowned ? [] : checkersJumps(values, index, true);
         if (further.length) { options = further; selected = index; continuing = true; render(); return; }
       } else quietMoves = crowned ? 0 : quietMoves + 1;
       continuing = false;
@@ -250,30 +224,7 @@
     const color = value => value > 0 ? 'Tide' : 'Pearl';
     render();
 
-    function legal(player) {
-      const moves = new Map();
-      values.forEach((value, index) => {
-        if (value) return;
-        const x = index % 8;
-        const y = Math.floor(index / 8);
-        const all = [];
-        for (const [dx, dy] of steps) {
-          for (const sign of [-1, 1]) {
-            const path = [];
-            let col = x + sign * dx;
-            let row = y + sign * dy;
-            while (values[fromXY(col, row)] === -player) {
-              path.push(fromXY(col, row));
-              col += sign * dx;
-              row += sign * dy;
-            }
-            if (values[fromXY(col, row)] === player) all.push(...path);
-          }
-        }
-        if (all.length) moves.set(index, all);
-      });
-      return moves;
-    }
+    function legal(player) { return reversiLegal(values, player); }
 
     function play(index) {
       if (ended || !available.has(index)) return;
