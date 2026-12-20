@@ -9,6 +9,7 @@ window.GimpyDeck = (() => {
     { id: 'spider', name: 'Spider', faction: 'evil', royalty: ['Silk Prince', 'Silk Queen', 'Silk King'] },
   ];
   const ranks = { 1: 'Ace', 11: 'Jack', 12: 'Queen', 13: 'King' };
+  const myrthinCrowns = { 11: 'prince', 12: 'queen' };
   const pipPatterns = {
     1: [7],
     2: [1, 13],
@@ -58,6 +59,11 @@ window.GimpyDeck = (() => {
       illustration: royal ? `assets/cards/${suit.id}-${ranks[rank].toLowerCase()}.webp?v=3` : undefined,
       title: royal,
     });
+    const crown = suit.id === 'shield' && myrthinCrowns[rank];
+    if (crown) {
+      face.dataset.crown = crown;
+      face.append(art(`assets/cards/myrthin-${crown}-crown.webp`, 'deck-crown'));
+    }
     face.title = accessibleName;
     const corner = element('span', 'deck-index');
     corner.setAttribute('aria-hidden', 'true');

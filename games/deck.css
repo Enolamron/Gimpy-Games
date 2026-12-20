@@ -59,6 +59,17 @@
   border: 1px solid #c29b65bd;
   border-radius: 48% 48% 31% 31% / 25% 25% 15% 15%;
 }
+.deck-crown {
+  position: absolute;
+  left: 49%;
+  top: var(--crown-top);
+  width: var(--crown-width);
+  transform: translate(-50%, -50%) rotate(var(--crown-tilt));
+  filter: drop-shadow(0 1px 1px #31130ac9);
+  pointer-events: none;
+}
+[data-crown='prince'] { --crown-top: 24.5%; --crown-width: 25%; --crown-tilt: -13deg; }
+[data-crown='queen'] { --crown-top: 17.4%; --crown-width: 28%; --crown-tilt: -10deg; }
 .deck-caption {
   position: absolute;
   inset: auto 5% 4%;
