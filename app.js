@@ -182,8 +182,8 @@
     const reset = button('', () => start(true), { className: 'control quiet' });
     reset.innerHTML = `${icon('reset')} New game`;
     const rules = element('dialog', 'rules-dialog');
-    const help = button('', () => rules.showModal(), { className: 'control quiet' });
-    help.innerHTML = `${icon('help')} How to play`;
+    const help = button('', () => rules.showModal(), { className: 'control quiet', label: 'How to play' });
+    help.innerHTML = `${icon('help')} Rules`;
     rules.setAttribute('aria-label', `${item.name} rules`);
     rules.append(element('h2', '', `How to play ${item.name}`), element('p', '', item.rules), button('Got it', () => rules.close(), { className: 'control primary' }));
     actions.append(help, reset);

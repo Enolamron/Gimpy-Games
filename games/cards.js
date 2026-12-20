@@ -36,7 +36,7 @@
     }, { className: 'control primary' });
     const stay = button('Stand', stand);
     const redeal = button('Deal again', deal);
-    controls(context, hit, stay, redeal);
+    controls(context, hit, stay, redeal).classList.add('blackjack-controls');
     const stats = element('p', 'theme-label');
     context.body.append(stats);
     deal();
@@ -83,11 +83,16 @@
     function render() {
       players.title.textContent = `Your hand · ${total(player)}`;
       dealers.title.textContent = resolved ? `Dealer · ${total(dealer)}` : 'Dealer';
-      players.row.replaceChildren(...player.map(card => cardView(card)));
-      dealers.row.replaceChildren(...dealer.map((card, index) => cardView(card, { hidden: !resolved && index === 1 })));
+      showHand(players.row, player);
+      showHand(dealers.row, dealer, !resolved);
       stats.textContent = `Wins: ${won} · Losses: ${lost} · Pushes: ${tied}`;
       hit.disabled = stay.disabled = resolved;
       redeal.disabled = !resolved;
+    }
+
+    function showHand(row, cards, hideHoleCard = false) {
+      row.style.setProperty('--hand-count', cards.length);
+      row.replaceChildren(...cards.map((card, index) => cardView(card, { hidden: hideHoleCard && index === 1 })));
     }
   };
 

@@ -311,6 +311,12 @@
     } while (values.every((value, index) => value === (index + 1) % 16));
     const board = surface(context, size, 'slide-board');
     const cells = values.map((_, index) => button('', () => move(index), { className: 'cell' }));
+    const numbers = cells.map(cell => {
+      const label = element('span', 'slide-number');
+      label.setAttribute('aria-hidden', 'true');
+      cell.append(label);
+      return label;
+    });
     board.append(...cells);
     const pad = directionPad(context, steer);
     context.key(event => { if (arrows[event.key]) { event.preventDefault(); steer(event.key); } });
@@ -333,7 +339,7 @@
     function render() {
       ended = values.every((value, index) => value === (index + 1) % 16);
       cells.forEach((cell, index) => {
-        cell.textContent = values[index] || '';
+        numbers[index].textContent = values[index] || '';
         cell.classList.toggle('blank', index === blank);
         cell.setAttribute('aria-label', values[index] ? `Tile ${values[index]}` : 'Empty square');
       });

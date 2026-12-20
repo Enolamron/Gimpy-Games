@@ -1,7 +1,7 @@
 'use strict';
 
 (() => {
-  const { games, button, element, controls } = Playroom;
+  const { games, button, element } = Playroom;
   const chambers = [
     ['Cinder Gate', ['BBGBGBB', 'BBBBBBB', '.BBBBB.', '..BBB..']],
     ['Obsidian Vault', ['OOBGBOO', 'OBOGOBO', 'BB...BB', '.BBOBB.', '..BBB..']],
@@ -28,24 +28,37 @@
     let last = 0;
     let frame;
     let mode = 'ready';
+    let gesture;
+    const field = element('div', 'lava-field');
     const canvas = element('canvas', 'brick-canvas lava-canvas');
     canvas.width = width;
     canvas.height = height;
-    canvas.setAttribute('aria-label', 'Lava Smash playing field. Drag to move the paddle.');
+    canvas.setAttribute('aria-label', 'Lava Smash playing field');
     const paint = canvas.getContext('2d');
     const backdrop = new Image();
-    const fireball = new Image();
     backdrop.src = 'assets/covers/bricks.webp';
-    fireball.src = 'assets/pieces/fireball.webp';
     backdrop.addEventListener('load', () => draw());
-    fireball.addEventListener('load', () => draw());
-    context.body.append(canvas);
-    const start = button('Launch fireball', toggle, { className: 'control primary' });
-    controls(context, button('←', () => shift(-36), { label: 'Move paddle left' }), start, button('→', () => shift(36), { label: 'Move paddle right' }));
-    const legend = element('p', 'lava-legend', 'Drag to steer · Gold drops a wide-paddle charm');
-    context.body.append(legend);
+    const track = element('div', 'lava-track');
+    const start = button('', null, { className: 'lava-thumb' });
+    const symbol = element('span', 'lava-thumb-icon');
+    symbol.setAttribute('aria-hidden', 'true');
+    start.append(symbol);
+    const legend = element('p', 'lava-legend');
+    track.append(start);
+    field.append(canvas, track, legend);
+    context.body.append(field);
+    updateThumb('launch', 'Launch fireball');
 
-    canvas.addEventListener('pointerdown', event => { canvas.setPointerCapture(event.pointerId); point(event); });
+    start.addEventListener('click', event => { if (event.detail === 0) toggle(); });
+    track.addEventListener('pointerdown', grabTrack);
+    track.addEventListener('pointermove', dragTrack);
+    track.addEventListener('pointerup', releaseTrack);
+    track.addEventListener('lostpointercapture', event => { if (gesture?.id === event.pointerId) gesture = null; });
+    canvas.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.button !== 0 || gesture) return;
+      canvas.setPointerCapture(event.pointerId);
+      point(event);
+    });
     canvas.addEventListener('pointermove', point);
     context.key(event => {
       if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
@@ -57,7 +70,7 @@
     window.addEventListener('keyup', release);
     window.addEventListener('blur', pause);
     build();
-    report('Launch to break the gate.');
+    report();
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('keyup', release);
@@ -82,13 +95,52 @@
     }
 
     function point(event) {
+      if (gesture) return;
       const rect = canvas.getBoundingClientRect();
       shift((event.clientX - rect.left) * width / rect.width - paddle.x);
     }
 
+    function grabTrack(event) {
+      if (!event.isPrimary || event.button !== 0 || mode === 'ended') return;
+      const onThumb = start.contains(event.target);
+      const rect = track.getBoundingClientRect();
+      gesture = {
+        id: event.pointerId, x: event.clientX, y: event.clientY, onThumb, moved: false,
+        offset: onThumb ? event.clientX - (rect.left + paddle.x / width * rect.width) : 0,
+      };
+      track.setPointerCapture(event.pointerId);
+      if (!onThumb) dragTrack(event);
+    }
+
+    function dragTrack(event) {
+      if (gesture?.id !== event.pointerId) return;
+      if (Math.hypot(event.clientX - gesture.x, event.clientY - gesture.y) >= 7) gesture.moved = true;
+      if (gesture.onThumb && !gesture.moved) return;
+      const rect = track.getBoundingClientRect();
+      shift((event.clientX - gesture.offset - rect.left) * width / rect.width - paddle.x);
+    }
+
+    function releaseTrack(event) {
+      if (gesture?.id !== event.pointerId) return;
+      dragTrack(event);
+      const tap = gesture.onThumb && !gesture.moved;
+      gesture = null;
+      if (tap) toggle();
+    }
+
+    function updateThumb(action, label) {
+      start.dataset.action = action;
+      start.setAttribute('aria-label', label);
+      start.title = label;
+      legend.textContent = action === 'pause' ? 'Drag to steer · Tap to pause' : `Drag to steer · Tap to ${action}`;
+    }
+
     function shift(amount) {
       if (mode === 'ended') return;
-      paddle.x = Math.max(paddle.width / 2, Math.min(width - paddle.width / 2, paddle.x + amount));
+      const x = Math.max(paddle.width / 2, Math.min(width - paddle.width / 2, paddle.x + amount));
+      if (x === paddle.x) return;
+      paddle.x = x;
+      track.style.setProperty('--paddle-x', `${100 * x / width}%`);
       if (mode === 'ready') ball.x = paddle.x;
       if (mode !== 'running') draw();
     }
@@ -98,7 +150,7 @@
       if (mode !== 'running') return;
       cancelAnimationFrame(frame);
       mode = 'paused';
-      start.textContent = 'Resume';
+      updateThumb('resume', 'Resume');
       report('Paused.');
     }
 
@@ -107,7 +159,7 @@
       if (mode === 'running') { pause(); return; }
       mode = 'running';
       last = 0;
-      start.textContent = 'Pause';
+      updateThumb('pause', 'Pause');
       report();
       frame = requestAnimationFrame(tick);
     }
@@ -158,7 +210,7 @@
         if (!lives) finish(false);
         else {
           mode = 'ready';
-          start.textContent = 'Launch fireball';
+          updateThumb('launch', 'Launch fireball');
           charms.length = 0;
           resetBall();
           report('Fireball lost.');
@@ -182,7 +234,7 @@
       else {
         level++;
         mode = 'ready';
-        start.textContent = 'Next chamber';
+        updateThumb('launch', 'Launch into the next chamber');
         build();
         report('Chamber cleared! Ready for the next gate.');
       }
@@ -221,6 +273,7 @@
     function finish(won) {
       mode = 'ended';
       start.disabled = true;
+      legend.textContent = '';
       context.status(won ? `Magmunch’s hoard is clear! Score ${score}.` : `Out of fireballs. Score ${score}.`, won);
     }
 
@@ -277,13 +330,6 @@
       paint.arc(ball.x, ball.y, radius, 0, Math.PI * 2);
       paint.fill();
       paint.shadowBlur = 0;
-      if (fireball.complete && fireball.naturalWidth) {
-        paint.save();
-        paint.translate(ball.x, ball.y);
-        paint.rotate(Math.atan2(ball.dy, ball.dx) + Math.PI * .75);
-        paint.drawImage(fireball, -10, -24, 33, 33);
-        paint.restore();
-      }
     }
 
     function drawBrick({ x, y, w, h, kind, hp, row }) {
