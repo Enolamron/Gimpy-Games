@@ -155,6 +155,68 @@
     renderList();
   }
 
+  function ruleExample(example) {
+    const figure = element('figure', 'rules-example');
+    figure.append(element('h3', '', example.title));
+    for (const [label, cells] of example.rows) {
+      const row = element('div', 'rules-demo-row');
+      if (label) row.append(element('span', 'rules-demo-label', label));
+      const strip = element('div', 'rules-demo-strip');
+      strip.style.setProperty('--demo-columns', cells.length);
+      for (const cell of cells) {
+        const [value, kind] = Array.isArray(cell) ? cell : [cell];
+        const tile = element('span', 'rules-demo-cell', value);
+        if (kind) tile.dataset.kind = kind;
+        strip.append(tile);
+      }
+      row.append(strip);
+      figure.append(row);
+    }
+    const caption = element('figcaption', '', example.caption);
+    figure.append(caption);
+    return figure;
+  }
+
+  function makeRules(item) {
+    const guide = GimpyRules[item.id];
+    const dialog = element('dialog', 'rules-dialog');
+    dialog.setAttribute('aria-labelledby', 'rules-label rules-title');
+    const header = element('header', 'rules-header');
+    const heading = element('div');
+    const label = element('p', 'rules-label', 'How to play');
+    label.id = 'rules-label';
+    const title = element('h2', '', item.name);
+    title.id = 'rules-title';
+    heading.append(label, title);
+    const close = button('×', () => dialog.close(), { className: 'control rules-close', label: 'Close rules' });
+    close.autofocus = true;
+    header.append(heading, close);
+
+    const content = element('div', 'rules-content');
+    content.tabIndex = 0;
+    content.setAttribute('role', 'region');
+    content.setAttribute('aria-label', 'Instructions');
+    const goal = element('section', 'rules-goal');
+    goal.append(element('h3', '', 'Goal'), element('p', '', guide.goal));
+    const steps = element('ol', 'rules-steps');
+    for (const [instruction, detail] of guide.steps) {
+      const step = element('li');
+      step.append(element('strong', '', instruction), element('p', '', detail));
+      steps.append(step);
+    }
+    content.append(goal, element('h3', '', 'First moves'), steps);
+    if (guide.example) content.append(ruleExample(guide.example));
+    if (guide.notes?.length) {
+      const notes = element('ul', 'rules-notes');
+      notes.append(...guide.notes.map(text => element('li', '', text)));
+      content.append(element('h3', '', 'Good to know'), notes);
+    }
+    const footer = element('footer', 'rules-footer');
+    footer.append(button('Back to game', () => dialog.close(), { className: 'control primary' }));
+    dialog.append(header, content, footer);
+    return { dialog, content };
+  }
+
   function renderGame(item) {
     state.recent = [item.id, ...state.recent.filter(id => id !== item.id)];
     persist();
@@ -181,11 +243,13 @@
     const actions = element('div', 'game-actions');
     const reset = button('', () => start(true), { className: 'control quiet' });
     reset.innerHTML = `${icon('reset')} New game`;
-    const rules = element('dialog', 'rules-dialog');
-    const help = button('', () => rules.showModal(), { className: 'control quiet', label: 'How to play' });
+    const { dialog: rules, content: rulesContent } = makeRules(item);
+    const help = button('', () => {
+      rules.showModal();
+      rulesContent.scrollTop = 0;
+      rules.dispatchEvent(new Event('rules-open'));
+    }, { className: 'control quiet', label: 'How to play' });
     help.innerHTML = `${icon('help')} Rules`;
-    rules.setAttribute('aria-label', `${item.name} rules`);
-    rules.append(element('h2', '', `How to play ${item.name}`), element('p', '', item.rules), button('Got it', () => rules.close(), { className: 'control primary' }));
     actions.append(help, reset);
     toolbar.append(status, actions);
     const body = element('div', 'game-stage');
@@ -198,8 +262,32 @@
       status.textContent = '';
       const lifetime = new AbortController();
       const timers = new Set();
+      let pausedAt = null;
+      let pauseDuration = 0;
+      const clock = () => (pausedAt ?? performance.now()) - pauseDuration;
+      function schedule(timer) {
+        timer.handle = setTimeout(() => {
+          timers.delete(timer);
+          timer.callback();
+        }, Math.max(0, timer.due - clock()));
+      }
+      rules.addEventListener('rules-open', () => {
+        if (pausedAt !== null) return;
+        pausedAt = performance.now();
+        for (const timer of timers) clearTimeout(timer.handle);
+      }, { signal: lifetime.signal });
+      rules.addEventListener('close', () => {
+        if (pausedAt === null || rules.open) return;
+        pauseDuration += performance.now() - pausedAt;
+        pausedAt = null;
+        timers.forEach(schedule);
+      }, { signal: lifetime.signal });
       const context = {
         body,
+        now: clock,
+        onRulesOpen(handler) {
+          rules.addEventListener('rules-open', handler, { signal: lifetime.signal });
+        },
         status(message, win = false) {
           status.textContent = message;
           status.classList.toggle('success', win);
@@ -218,16 +306,17 @@
           }, { signal: lifetime.signal });
         },
         later(callback, time) {
-          const timer = setTimeout(() => { timers.delete(timer); callback(); }, time);
+          const timer = { callback, due: clock() + time };
           timers.add(timer);
-          return timer;
+          if (pausedAt === null) schedule(timer);
         },
       };
       best.textContent = state.best[item.id] ? `Best score: ${state.best[item.id]}` : '';
       const stopGame = games[item.id](context);
       state.cleanup = () => {
         lifetime.abort();
-        timers.forEach(clearTimeout);
+        for (const timer of timers) clearTimeout(timer.handle);
+        if (rules.open) rules.close();
         stopGame?.();
       };
       if (focus) body.focus();

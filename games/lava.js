@@ -157,6 +157,7 @@
     });
     window.addEventListener('keyup', event => held.delete(event.key), scope);
     window.addEventListener('blur', pause, scope);
+    context.onRulesOpen(pause);
     guide.addEventListener('toggle', () => { if (guide.open) pause(); });
     openChamber();
     report();

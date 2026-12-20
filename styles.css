@@ -110,10 +110,42 @@ body[data-page='game'] main { padding-block: 12px 24px; }
 .game-actions svg { width: 16px; height: 16px; }
 .best-score { color: #d8bedb; text-align: center; font-size: .85rem; }
 .best-score:not(:empty) { padding-top: 5px; }
-.rules-dialog { width: min(430px, calc(100% - 32px)); border: 1px solid #b98263; border-radius: 13px; color: var(--ink); background: #2b1d32; padding: 24px; box-shadow: 0 12px 60px #150c1e; }
+.rules-dialog { width: min(590px, calc(100% - 24px)); max-width: none; max-height: min(720px, calc(100vh - 32px)); max-height: min(720px, calc(100dvh - 32px)); min-height: 0; overflow: hidden; border: 1px solid color-mix(in srgb, var(--accent) 58%, #543644); border-radius: 15px; padding: 0; color: var(--ink); background: #2b1d32; box-shadow: 0 12px 60px #150c1e; }
+.rules-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 .rules-dialog::backdrop { background: #100918c4; }
-.rules-dialog h2 { font: 700 1.56rem/1.1 Georgia, serif; margin: 0; }
-.rules-dialog p { color: #e4cde1; line-height: 1.55; }
+body:has(.rules-dialog[open]) { overflow: hidden; }
+.rules-header, .rules-footer { padding: 12px 17px; background: #34243b; }
+.rules-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid #60445e; }
+.rules-header h2 { margin: 3px 0 0; color: #fff1d9; font: 800 clamp(1.34rem, 5vw, 1.86rem)/1.08 Georgia, serif; }
+.rules-label { margin: 0; color: var(--accent); font-size: .74rem; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
+.rules-header .rules-close { flex: 0 0 44px; min-width: 44px; min-height: 44px; padding: 0; font-size: 1.42rem; }
+.rules-content { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 14px 17px 16px; color: #ebd9e7; scroll-padding-block: 8px; scrollbar-color: #916582 #302037; }
+.rules-content:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.rules-content h3 { margin: 0 0 5px; color: #ffe7c7; font-size: 1rem; font-weight: 800; }
+.rules-content p, .rules-content li, .rules-content figcaption { margin: 0; line-height: 1.46; }
+.rules-goal { margin-bottom: 14px; padding: 8px 10px; border: 1px solid #6b4a62; border-left: 4px solid var(--accent); border-radius: 7px; background: #3b283d; }
+.rules-goal h3 { color: var(--accent); }
+.rules-steps { display: grid; gap: 8px; margin: 0 0 13px; padding-inline-start: 1.46rem; }
+.rules-steps li { padding-inline-start: 3px; }
+.rules-steps li::marker { color: var(--accent); font-weight: 800; }
+.rules-steps strong { color: #fff0da; }
+.rules-notes { display: grid; gap: 5px; padding-inline-start: 1.2rem; margin: 0; }
+.rules-example { margin: 0 0 12px; padding: 9px; border: 1px solid #735473; border-radius: 7px; background: #251931; }
+.rules-example figcaption { margin-top: 6px; font-size: .87rem; color: #e4cadc; }
+.rules-demo-row { display: flex; align-items: center; gap: 6px; }
+.rules-demo-row + .rules-demo-row { margin-top: 3px; }
+.rules-demo-label { flex: 0 1 61px; min-width: 0; color: #dfc7da; font-size: .78rem; font-weight: 700; }
+.rules-demo-strip { display: grid; grid-template-columns: repeat(var(--demo-columns), minmax(0, 1fr)); gap: 3px; width: min(100%, calc(var(--demo-columns) * 54px)); }
+.rules-demo-cell { display: grid; min-height: 30px; place-items: center; padding: 1px 2px; border: 1px solid #715271; border-radius: 4px; background: #4b3551; color: #fff0df; font-size: .87rem; font-weight: 800; text-align: center; }
+.rules-demo-cell:is([data-kind='target'], [data-kind='elsewhere'], [data-kind='gold']) { border-color: #f5cb8b; background: #8c591f; color: #fff5dd; }
+.rules-demo-cell[data-kind='right'] { border-color: #9fcb82; background: #3b6640; color: #f4ffdf; }
+.rules-demo-cell[data-kind='unused'] { border-color: #9c8e9d; background: #514653; }
+.rules-demo-cell[data-kind='violet'] { border-color: #c399e0; background: #644482; }
+.rules-demo-cell[data-kind='water'] { border-color: #92d4f3; background: #295e7b; }
+.rules-demo-cell[data-kind='ivory'] { border-color: #e9d5b4; color: #442938; background: #f7eac8; }
+.rules-demo-cell[data-kind='ember'] { border-color: #edb077; background: #853d36; }
+.rules-footer { display: flex; justify-content: end; border-top: 1px solid #60445e; }
+.rules-footer .control { min-height: 44px; }
 
 @media (max-width: 1020px) {
   .topbar { padding-inline: 19px; gap: 15px; }
@@ -122,6 +154,10 @@ body[data-page='game'] main { padding-block: 12px 24px; }
   .game-card h3 { font-size: clamp(1rem, 2.2vw, 1.2rem); }
 }
 @media (max-width: 650px) {
+  .rules-dialog { width: calc(100% - 16px); max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px); }
+  .rules-header, .rules-footer { padding: 8px 10px; }
+  .rules-content { padding: 11px 10px 13px; }
+  .rules-demo-label { flex-basis: 54px; }
   .topbar { grid-template-columns: auto minmax(0, 1fr); min-height: 60px; padding: 8px 12px; gap: 11px; }
   .brand { gap: 6px; font-size: clamp(1.04rem, 4.7vw, 1.38rem); }
   .brand img { width: 35px; height: 35px; border-radius: 9px; }

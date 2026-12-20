@@ -298,7 +298,7 @@
     const start = button('Open the pond', () => {
       running = true;
       start.disabled = true;
-      const now = performance.now();
+      const now = context.now();
       end = now + duration;
       nextBug = now;
       tick();
@@ -308,7 +308,7 @@
     render();
 
     function tick() {
-      const now = performance.now();
+      const now = context.now();
       if (now >= end) {
         running = false;
         finished = true;
@@ -333,7 +333,7 @@
     function catchBug(index) {
       if (!running) return;
       const bug = lit.get(index);
-      if (bug && performance.now() < bug.until) {
+      if (bug && context.now() < bug.until) {
         lit.delete(index);
         chain++;
         score += (bug.gold ? 3 : 1) + (chain % 5 === 0 ? 2 : 0);
