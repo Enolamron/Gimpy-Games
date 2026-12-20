@@ -54,30 +54,6 @@ window.Playroom = (() => {
     return group;
   }
 
-  function cardDeck() {
-    return shuffle(['♠', '♥', '♣', '♦'].flatMap(suit =>
-      Array.from({ length: 13 }, (_, index) => ({ suit, rank: index + 1 }))));
-  }
-
-  const cardRank = rank => ({ 1: 'A', 11: 'J', 12: 'Q', 13: 'K' })[rank] || String(rank);
-  const isRed = card => card.suit === '♥' || card.suit === '♦';
-
-  function playingCard(card, action, { hidden = false, selected = false, label } = {}) {
-    const face = button('', action, {
-      className: `playing-card${hidden ? ' card-back' : ''}${selected ? ' selected' : ''}${!hidden && isRed(card) ? ' red' : ''}`,
-      label: label || (hidden ? 'Face-down card' : `${cardRank(card.rank)} ${card.suit}`),
-    });
-    if (!hidden) {
-      const clan = { '♠': 'gravegob', '♥': 'emberimp', '♣': 'goozle', '♦': 'droplurk' }[card.suit];
-      const illustration = element('img', 'card-portrait');
-      illustration.src = GimpyTheme.portrait(clan);
-      illustration.alt = '';
-      illustration.draggable = false;
-      face.append(illustration, element('span', 'card-corner', `${cardRank(card.rank)}${card.suit}`), element('span', 'card-suit', card.suit));
-    }
-    return face;
-  }
-
   const arrows = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 
   function directionPad(context, action) {
@@ -102,5 +78,5 @@ window.Playroom = (() => {
     });
   }
 
-  return { games, shuffle, pick, grid, button, element, surface, controls, cardDeck, cardRank, isRed, playingCard, arrows, directionPad, swipe };
+  return { games, shuffle, pick, grid, button, element, surface, controls, arrows, directionPad, swipe };
 })();

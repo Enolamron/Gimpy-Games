@@ -141,6 +141,7 @@ body:has(.rules-dialog[open]) { overflow: hidden; }
 .rules-demo-cell[data-kind='right'] { border-color: #9fcb82; background: #3b6640; color: #f4ffdf; }
 .rules-demo-cell[data-kind='unused'] { border-color: #9c8e9d; background: #514653; }
 .rules-demo-cell[data-kind='violet'] { border-color: #c399e0; background: #644482; }
+.rules-demo-cell[data-kind='jade'] { border-color: #a5debc; background: #305b43; }
 .rules-demo-cell[data-kind='water'] { border-color: #92d4f3; background: #295e7b; }
 .rules-demo-cell[data-kind='ivory'] { border-color: #e9d5b4; color: #442938; background: #f7eac8; }
 .rules-demo-cell[data-kind='ember'] { border-color: #edb077; background: #853d36; }

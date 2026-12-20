@@ -88,51 +88,15 @@ select.control option { background: #362341; color: #fff2dc; }
 .blackjack-controls { width: min(100%, 420px); }
 .blackjack-controls .control { flex: 1 1 0; white-space: nowrap; font-size: 1rem; }
 .playing-card { overflow: hidden; isolation: isolate; background: #fae5ba; border: 1px solid #a78360; color: #352426; width: clamp(46px, 13vw, 76px); }
-.card-portrait { position: absolute; inset: 16% 4% 8%; width: 92%; height: 76%; object-fit: cover; z-index: -1; border-radius: 3px; }
-.playing-card::after { content: ''; position: absolute; pointer-events: none; inset: 0; background: linear-gradient(#f9e5bb 5%, #f9e5bb00 35%, #21122400 69%, #25182760 90%); z-index: -1; }
-.card-corner { z-index: 1; padding: 1px 1px 2px; left: 2px; top: 1px; background: #fae5bae8; border-radius: 2px; line-height: .88; }
-.playing-card .card-suit { position: absolute; bottom: 2px; right: 3px; top: auto; padding: 0; line-height: .76; color: #f8e7c9; font-size: clamp(.76rem, 3.8vw, 1.24rem); text-shadow: 0 1px 3px #1e1321; }
 .blackjack-table .playing-card { width: max(58px, min(var(--card-width), calc((100% - (var(--hand-count) - 1) * var(--card-gap)) / var(--hand-count)))); container-type: inline-size; cursor: default; }
-.blackjack-table .card-portrait { inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); }
-.blackjack-table .card-corner { top: 3px; left: 3px; padding: 2px 4px 3px; border-radius: 3px; font: 850 clamp(14px, 23cqi, 29px)/1 'Aptos', 'Segoe UI', sans-serif; color: #281a1e; background: #fff0ce; box-shadow: 0 1px 3px #2518279c; }
-.blackjack-table .red .card-corner { color: #8a2136; }
-.blackjack-table .card-suit { right: 4px; bottom: 4px; font-size: clamp(13px, 23cqi, 28px); text-shadow: 0 1px 3px #1e1321, 0 0 4px #1e1321; }
 .playing-card.card-back, .memory-card, .wild-draw { background: #492f53 url('../assets/gimpy-card-back.webp') center / 100% 100% no-repeat; border: 1px solid #ca9a58; }
-.playing-card.card-back::after, .playing-card.card-slot::after { display: none; }
 .playing-card.card-slot { border-color: #ccad9baf; background: #19122072; }
-.solitaire-table .card-suit { font-size: clamp(9px, 26cqi, 19px); }
 .solitaire-column .playing-card + .playing-card { margin-top: calc(-1 * min(96cqi, 80px)); }
 .solitaire-column .playing-card.card-back + .playing-card { margin-top: calc(-1 * min(108cqi, 90px)); }
-.solitaire-table [data-faction='good'], .solitaire-faction[data-faction='good'] { --court-foil: #ffe1a2; --court-rim: #bc8943; --court-light: #63421d; --court-dark: #25180f; }
-.solitaire-table [data-faction='evil'], .solitaire-faction[data-faction='evil'] { --court-foil: #ecd4ff; --court-rim: #ae82cf; --court-light: #4a2f67; --court-dark: #20132f; }
-.playing-card.court-card { border-color: var(--court-rim); border-radius: 5px; color: var(--court-foil); background: radial-gradient(ellipse at 50% 45%, var(--court-light), var(--court-dark) 79%); }
-.court-card::after { content: ''; position: absolute; inset: 2px; border: 1px solid color-mix(in srgb, var(--court-foil) 55%, transparent); border-radius: 3px; background: none; pointer-events: none; z-index: 0; }
-.court-card:not(.court-art-card)::before { content: ''; position: absolute; inset: 15% 8%; border: 1px solid color-mix(in srgb, var(--court-rim) 65%, transparent); border-radius: 52% 52% 46% 46%; background: repeating-conic-gradient(from 12deg, transparent 0deg 15deg, #fff3d70e 16deg 17deg, transparent 18deg 30deg); pointer-events: none; }
-.court-index { position: absolute; z-index: 2; inset: 0 auto auto 0; min-width: 62%; max-width: 96%; display: flex; align-items: center; gap: 2px; padding: 1px 3px 2px; border: 1px solid var(--court-rim); border-top: 0; border-left: 0; border-radius: 0 0 6px 0; background: var(--court-dark); color: var(--court-foil); line-height: 1; font-family: Georgia, serif; font-size: clamp(9px, 23cqi, 19px); font-variant-numeric: lining-nums tabular-nums; }
-.court-index .court-sigil { width: clamp(7px, 20cqi, 18px); }
-.court-sigil { display: block; aspect-ratio: 1; object-fit: contain; }
-.court-illustration { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.court-art-card::after { box-shadow: inset 0 0 7px 1px #160f2460; }
-.court-pips { position: absolute; inset: 25% 10% 18%; }
-.court-pip { position: absolute; width: clamp(5px, 18cqi, 14px); aspect-ratio: 1; object-fit: contain; transform: translate(-50%, -50%); }
-.court-title { position: absolute; z-index: 1; bottom: 3px; left: 3px; right: 3px; padding: 2px 1px; border-radius: 2px; background: var(--court-dark); color: var(--court-foil); font: 700 clamp(6px, 12cqi, 11px)/1 Georgia, serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.playing-card.court-foundation { border-color: var(--court-rim); background: color-mix(in srgb, var(--court-dark) 70%, #182732); }
-.court-foundation .court-sigil { width: 65%; filter: drop-shadow(0 1px 2px #110a18); }
-.solitaire-courts { display: flex; width: min(100%, 650px); gap: 5px; }
-.solitaire-faction { display: flex; flex: 1 1 0; justify-content: center; align-items: center; flex-wrap: wrap; gap: 3px 8px; padding: 4px; border: 1px solid var(--court-rim); border-radius: 6px; color: var(--court-foil); background: var(--court-dark); font-size: .76rem; }
-.solitaire-court-name { display: inline-flex; align-items: center; gap: 3px; }
-.solitaire-court-name .court-sigil { width: 13px; }
-@container (max-width: 57px) {
-  .court-title { display: none; }
-  .court-pips { bottom: 12%; }
-}
 .memory-board { width: min(100%, 430px); gap: 5px; }
 .memory-card { position: relative; overflow: hidden; aspect-ratio: .81; box-shadow: 0 3px 7px #0f09178f; border-radius: 6px; }
 .memory-card.face-up { background: #21182b; color: #fff2dc; border-color: #d8a367; }
 .memory-card.matched { background: #21182b; color: #fff2dc; border-color: #a5d277; box-shadow: 0 0 0 1px #a5d277; }
-.memory-portrait { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.memory-card:not(.face-up) > * { visibility: hidden; }
-.memory-name { text-transform: capitalize; position: absolute; bottom: 0; left: 0; width: 100%; padding: 11px 1px 4px; background: linear-gradient(0deg, #1a1025, transparent); color: #fff2d4; text-align: center; font-size: clamp(.49rem, 2.35vw, .72rem); font-weight: 850; text-shadow: 0 1px 2px #140813; }
 
 .tic-board { background: #5e4557; border: 2px solid #ba926a; }
 .tic-board .cell { background: radial-gradient(#534050, #342436); color: transparent; }
@@ -207,10 +171,6 @@ select.control option { background: #362341; color: #fff2dc; }
 [data-clan='fire'] { --clan: #ff9b70; }
 [data-clan='tide'] { --clan: #75cbe8; }
 [data-clan='stone'] { --clan: #ecc17f; }
-.wild-art { width: 100%; height: 100%; position: absolute; inset: 0; z-index: -2; object-fit: cover; }
-.wild-card::after { content: ''; inset: 0; position: absolute; z-index: -1; background: linear-gradient(180deg, #191323dd, transparent 38%, transparent 57%, #150d1cdd); }
-.wild-rune { position: absolute; right: 4px; bottom: 3px; font: 800 clamp(.8rem, 3.5vw, 1.48rem)/1 Georgia, serif; text-shadow: 0 2px 2px #150c1a; }
-.wild-clan { position: absolute; top: 2px; left: 3px; color: var(--clan, #f3d8ff); font-size: .67rem; font-weight: 900; text-shadow: 0 2px #1b111d; }
 .active-clan { background: #21192a; color: var(--clan); border: 1px solid var(--clan); border-radius: 5px; padding: 3px 7px; font-size: .78rem; font-weight: 800; }
 .wild-choices, .wild-hand { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
 .wild-choices[hidden] { display: none; }
@@ -255,9 +215,6 @@ select.control option { background: #362341; color: #fff2dc; }
   .rune-tile { aspect-ratio: auto; min-height: clamp(29px, calc((100svh - 435px) / 6), 63px); font-size: clamp(1.38rem, 6.9vw, 2.45rem); }
   .blackjack-table { --card-width: clamp(78px, min(36vw, calc((100svh - 378px) * .36)), 151px); gap: 7px; padding: 6px; }
   .blackjack-controls .control { min-height: 45px; }
-  .solitaire-faction { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 3px; text-align: center; }
-  .solitaire-faction strong { grid-column: 1 / -1; }
-  .solitaire-court-name { justify-content: center; }
   .lava-field { width: min(100%, max(240px, calc(100svh - 250px)), 520px); }
   .lava-guide ul { grid-template-columns: 1fr; }
   .dice-category { min-height: 44px; font-size: .73rem; }

@@ -1,64 +1,8 @@
 'use strict';
 
 (() => {
-  const { games, cardDeck, cardRank, playingCard, button, element, controls, shuffle, surface } = Playroom;
-
-  const solitaireCourts = {
-    '♥': { id: 'suncrest', name: 'Suncrest', faction: 'good', royalty: ['Galeek', 'Faeling Queen', 'Sunforge King'] },
-    '♦': { id: 'briar', name: 'Briar', faction: 'good', royalty: ['Craggle', 'Cenari Queen', 'Myrthin King'] },
-    '♣': { id: 'grave', name: 'Grave', faction: 'evil', royalty: ['Bonkbone', 'Velkrin Queen', 'Gravegob'] },
-    '♠': { id: 'abyss', name: 'Abyss', faction: 'evil', royalty: ['Hookimp', 'Gloomfin Queen', 'Abyssgulp'] },
-  };
-  const illustratedRanks = { 1: 'Ace', 11: 'Jack', 12: 'Queen', 13: 'King' };
-  const pipPatterns = {
-    2: [1, 13],
-    3: [1, 7, 13],
-    4: [0, 2, 12, 14],
-    5: [0, 2, 7, 12, 14],
-    6: [0, 2, 6, 8, 12, 14],
-    7: [0, 2, 4, 6, 8, 12, 14],
-    8: [0, 2, 4, 6, 8, 10, 12, 14],
-    9: [0, 2, 3, 5, 7, 9, 11, 12, 14],
-    10: [0, 2, 3, 4, 5, 9, 10, 11, 12, 14],
-  };
-
-  function courtImage(court, piece, className) {
-    const image = element('img', className);
-    image.src = `assets/solitaire/${court.id}-${piece}.webp`;
-    image.alt = '';
-    image.draggable = false;
-    return image;
-  }
-
-  function solitaireCard(card, action, options = {}) {
-    if (options.hidden) return playingCard(card, action, options);
-    const court = solitaireCourts[card.suit];
-    const rank = illustratedRanks[card.rank];
-    const royal = court.royalty[card.rank - 11];
-    const label = `${rank || card.rank} of ${court.name}, ${court.faction} suit${royal ? `, ${royal}` : ''}`;
-    const face = button('', action, { className: `playing-card court-card${options.selected ? ' selected' : ''}`, label });
-    face.dataset.faction = court.faction;
-    face.dataset.court = court.id;
-    face.title = label;
-    const corner = element('span', 'court-index');
-    corner.setAttribute('aria-hidden', 'true');
-    corner.append(element('b', '', cardRank(card.rank)), courtImage(court, 'sigil', 'court-sigil'));
-    face.append(corner);
-    if (rank) {
-      face.classList.add('court-art-card');
-      face.append(courtImage(court, rank.toLowerCase(), 'court-illustration'), element('span', 'court-title', royal || court.name));
-    } else {
-      const field = element('span', 'court-pips');
-      for (const position of pipPatterns[card.rank]) {
-        const pip = courtImage(court, 'sigil', 'court-pip');
-        pip.style.left = `${21 + position % 3 * 29}%`;
-        pip.style.top = `${8 + Math.floor(position / 3) * 21}%`;
-        field.append(pip);
-      }
-      face.append(field, element('span', 'court-title', court.name));
-    }
-    return face;
-  }
+  const { games, button, element, controls, shuffle, surface } = Playroom;
+  const { suits, shuffled, card: playingCard, front, sigil } = GimpyDeck;
 
   function cardRow(label) {
     const group = element('section', 'hand');
@@ -105,7 +49,7 @@
     }
 
     function deal() {
-      deck = cardDeck();
+      deck = shuffled();
       player = [deck.pop(), deck.pop()];
       dealer = [deck.pop(), deck.pop()];
       resolved = false;
@@ -163,11 +107,9 @@
     const board = surface(context, 4, 'memory-board');
     const cells = cards.map((crit, index) => {
       const card = button('', () => flip(index), { className: 'memory-card' });
-      const art = element('img', 'memory-portrait');
-      art.src = GimpyTheme.portrait(crit);
-      art.alt = '';
-      art.draggable = false;
-      card.append(art, element('span', 'memory-name', nameOf(crit)));
+      const face = element('span', 'memory-face');
+      front(face, { illustration: GimpyTheme.portrait(crit), title: nameOf(crit) });
+      card.append(face);
       return card;
     });
     board.append(...cells);
@@ -200,11 +142,10 @@
   };
 
   games.solitaire = context => {
-    let stock = cardDeck();
+    let stock = shuffled();
     const columns = Array.from({ length: 7 }, (_, index) => Array.from({ length: index + 1 }, (_, position) => ({ ...stock.pop(), up: position === index })));
     const waste = [];
     const foundations = Array.from({ length: 4 }, () => []);
-    const suits = Object.keys(solitaireCourts);
     let selected;
     let moves = 0;
     let message = '';
@@ -216,13 +157,14 @@
     context.body.append(table);
     const guide = element('div', 'solitaire-courts');
     guide.setAttribute('aria-label', 'Solitaire suit colors');
-    for (const [faction, title] of [['good', 'Gold · Good'], ['evil', 'Violet · Evil']]) {
+    for (const [faction, title] of [['good', 'Jade · Good'], ['evil', 'Violet · Evil']]) {
       const group = element('div', 'solitaire-faction');
       group.dataset.faction = faction;
       group.append(element('strong', '', title));
-      for (const court of Object.values(solitaireCourts).filter(court => court.faction === faction)) {
-        const entry = element('span', 'solitaire-court-name');
-        entry.append(courtImage(court, 'sigil', 'court-sigil'), document.createTextNode(court.name));
+      for (const suit of suits.filter(suit => suit.faction === faction)) {
+        const entry = element('span', 'solitaire-suit-name');
+        entry.title = suit.name;
+        entry.append(sigil(suit), document.createTextNode(suit.name.split(' ').at(-1)));
         group.append(entry);
       }
       guide.append(group);
@@ -265,7 +207,7 @@
         const pile = columns[index];
         const bottom = pile.at(-1);
         if (bottom) {
-          const sameFaction = solitaireCourts[lead.suit].faction === solitaireCourts[bottom.suit].faction;
+          const sameFaction = lead.suit.faction === bottom.suit.faction;
           if (!bottom.up || lead.rank !== bottom.rank - 1 || sameFaction) return false;
         } else if (lead.rank !== 13) return false;
         pile.push(...cards.map(card => ({ ...card, up: true })));
@@ -295,7 +237,7 @@
         slot('Recycle waste pile', draw, '↻');
       stockButton.disabled = (!stock.length && !waste.length) || won;
       stockButton.dataset.slot = 'stock';
-      const wasteCard = waste.length ? solitaireCard(waste.at(-1), () => selectCard('waste'), { selected: selected?.kind === 'waste' }) : slot('Empty waste pile', null, '');
+      const wasteCard = waste.length ? playingCard(waste.at(-1), () => selectCard('waste'), { selected: selected?.kind === 'waste' }) : slot('Empty waste pile', null, '');
       wasteCard.disabled = !waste.length || won;
       wasteCard.dataset.slot = 'waste';
       top.replaceChildren(stockButton, wasteCard, element('span', 'solitaire-spacer'), ...foundations.map((pile, index) => {
@@ -308,13 +250,13 @@
           if (selected?.kind === 'foundation' && selected.index === index) selectCard('foundation', index);
           else take();
         }
-        const court = solitaireCourts[suits[index]];
-        const node = pile.length ? solitaireCard(pile.at(-1), action, { selected: selected?.kind === 'foundation' && selected.index === index }) :
-          slot(`Empty ${court.name} foundation, ${court.faction} suit`, action, '');
+        const suit = suits[index];
+        const node = pile.length ? playingCard(pile.at(-1), action, { selected: selected?.kind === 'foundation' && selected.index === index }) :
+          slot(`Empty ${suit.name} foundation, ${suit.faction} suit`, action, '');
         if (!pile.length) {
-          node.dataset.faction = court.faction;
-          node.classList.add('court-foundation');
-          node.append(courtImage(court, 'sigil', 'court-sigil'));
+          node.dataset.faction = suit.faction;
+          node.classList.add('deck-foundation');
+          node.append(sigil(suit));
         }
         node.dataset.slot = `foundation-${index}`;
         return node;
@@ -330,7 +272,7 @@
         }
         pile.forEach((card, depth) => {
           const active = selected?.kind === 'column' && selected.index === index && depth >= selected.depth;
-          const node = solitaireCard(card, () => {
+          const node = playingCard(card, () => {
             if (selected && depth === pile.length - 1 && move('column', index)) return;
             selectCard('column', index, depth);
           }, { hidden: !card.up, selected: active });

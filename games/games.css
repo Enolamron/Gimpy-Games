@@ -95,10 +95,6 @@
 .hand h3 { margin: 0 0 6px; text-align: center; font-size: .88rem; font-weight: 720; }
 .hand-cards { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; }
 .playing-card { position: relative; display: grid; flex: 0 0 auto; place-items: center; width: clamp(46px, 11vw, 68px); aspect-ratio: .72; background: #fffbec; color: #223a30; border: 1px solid #dedbc9; border-radius: 5px; box-shadow: 0 2px 4px #102b2260; font-family: Georgia, serif; padding: 0; }
-.playing-card.red { color: #a73248; }
-.card-corner { position: absolute; top: 3px; left: 4px; font: 700 clamp(.59rem, 2.4vw, .85rem) 'Segoe UI', sans-serif; }
-.card-suit { padding-top: 8px; font: 700 clamp(1.2rem, 5vw, 2.14rem) Georgia, serif; }
-.playing-card.card-back { border: 3px solid #f4ecd5; background-color: #714e76; background-image: repeating-linear-gradient(45deg, transparent 0 6px, #d4b9d15c 6px 7px), repeating-linear-gradient(-45deg, transparent 0 6px, #d4b9d15c 6px 7px); }
 .playing-card.card-slot { background: #ffffff17; border: 1px dashed #ffffff72; color: #fff7dd; box-shadow: none; font-size: 1.15rem; }
 .playing-card.selected { outline: 3px solid #ffd27e; outline-offset: 1px; z-index: 1; }
 .playing-card:focus-visible { z-index: 2; }
@@ -106,8 +102,6 @@
 .solitaire-top, .solitaire-columns { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(2px, 1vw, 8px); }
 .solitaire-top { margin-bottom: 12px; }
 .solitaire-table .playing-card { width: 100%; max-width: 82px; container-type: inline-size; }
-.solitaire-table .card-corner { font-size: clamp(7px, 22cqi, 14px); left: 2px; top: 1px; }
-.solitaire-table .card-suit { font-size: clamp(10px, 52cqi, 30px); padding-top: 2px; }
 .solitaire-column .playing-card + .playing-card { margin-top: calc(-1 * clamp(23px, 7.9vw, 86px)); }
 .solitaire-column { container-type: inline-size; }
 .solitaire-column .playing-card + .playing-card { margin-top: calc(-1 * min(113cqi, 88px)); }

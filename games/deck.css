@@ -1,0 +1,120 @@
+.deck-front[data-faction='good'], .deck-foundation[data-faction='good'], .solitaire-faction[data-faction='good'] {
+  --deck-frame: url('../assets/cards/frame-jade.webp');
+  --deck-foil: #d3ffdf;
+  --deck-ink: #12271f;
+  --deck-rim: #809b72;
+}
+.deck-front[data-faction='evil'], .deck-foundation[data-faction='evil'], .solitaire-faction[data-faction='evil'] {
+  --deck-frame: url('../assets/cards/frame-violet.webp');
+  --deck-foil: #f2dcff;
+  --deck-ink: #251631;
+  --deck-rim: #a088b7;
+}
+.deck-front {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--deck-frame) center / 100% 100% no-repeat, var(--deck-ink);
+  color: var(--deck-foil);
+}
+.playing-card.deck-front {
+  container-type: inline-size;
+  border-color: var(--deck-rim);
+}
+.deck-index {
+  position: absolute;
+  z-index: 2;
+  top: 3%;
+  left: 4%;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 3px 2px;
+  border: 1px solid var(--deck-rim);
+  border-radius: 3px;
+  background: var(--deck-ink);
+  font: 800 clamp(10px, 23cqi, 30px)/1 Georgia, serif;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.deck-sigil { display: block; aspect-ratio: 1; object-fit: contain; }
+.deck-index .deck-sigil { width: clamp(8px, 19cqi, 26px); }
+.deck-pips { position: absolute; inset: 27% 8% 12%; }
+.deck-pip {
+  position: absolute;
+  width: 19%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 1px 1px #03050a);
+}
+.deck-ace .deck-pip { width: 63%; }
+.deck-illustration {
+  position: absolute;
+  inset: 11% 8% 8%;
+  width: 84%;
+  height: 81%;
+  object-fit: cover;
+  object-position: center 42%;
+  border: 1px solid #c29b65bd;
+  border-radius: 48% 48% 31% 31% / 25% 25% 15% 15%;
+}
+.deck-caption {
+  position: absolute;
+  inset: auto 5% 4%;
+  padding: 2px 1px 3px;
+  border: 1px solid var(--deck-rim);
+  border-radius: 4px;
+  background: var(--deck-ink);
+  color: var(--deck-foil);
+  font: 700 clamp(7px, 10cqi, 13px)/1.1 Georgia, serif;
+  text-align: center;
+}
+@container (max-width: 53px) {
+  .playing-card .deck-caption { display: none; }
+  .deck-index { left: 2%; padding-inline: 2px; }
+}
+.playing-card.deck-foundation { border-color: var(--deck-rim); background: var(--deck-ink); }
+.deck-foundation .deck-sigil { width: 64%; }
+.solitaire-courts { display: flex; width: min(100%, 650px); gap: 5px; }
+.solitaire-faction {
+  display: flex;
+  flex: 1 1 0;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  padding: 4px;
+  border: 1px solid var(--deck-rim);
+  border-radius: 6px;
+  color: var(--deck-foil);
+  background: var(--deck-ink);
+  font-size: .76rem;
+}
+.solitaire-suit-name { display: inline-flex; align-items: center; gap: 3px; }
+.solitaire-suit-name .deck-sigil { width: 14px; }
+
+.memory-card { container-type: inline-size; }
+.memory-face { position: absolute; inset: 0; }
+.memory-card:not(.face-up) > .memory-face { visibility: hidden; }
+.memory-face .deck-illustration { inset-block: 7% 13%; height: 80%; }
+.memory-face .deck-caption { font-size: clamp(9px, 13cqi, 13px); }
+
+.wild-card.deck-front { border-color: var(--clan, var(--deck-rim)); }
+.wild-card .deck-illustration { inset: 15% 9% 15%; width: 82%; height: 70%; }
+.wild-rune, .wild-clan {
+  position: absolute;
+  padding: 1px 3px 2px;
+  border: 1px solid var(--clan, var(--deck-rim));
+  border-radius: 4px;
+  background: #161222;
+  color: var(--clan, var(--deck-foil));
+  white-space: nowrap;
+}
+.wild-rune { right: 3px; bottom: 3px; font: 800 clamp(.78rem, 3.35vw, 1.28rem)/1 Georgia, serif; }
+.wild-clan { top: 2px; left: 2px; font-size: clamp(.56rem, 2vw, .69rem); font-weight: 850; line-height: 1; }
+
+@media (max-width: 650px) {
+  .solitaire-faction { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 3px; text-align: center; }
+  .solitaire-faction strong { grid-column: 1 / -1; }
+  .solitaire-suit-name { justify-content: center; }
+}

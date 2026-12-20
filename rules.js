@@ -61,8 +61,8 @@ window.GimpyRules = {
     ],
     example: {
       title: 'A move in the lower columns',
-      rows: [['Stack', [['Q', 'violet'], ['J', 'gold']]]],
-      caption: 'A gold Jack can go below a violet Queen. Suncrest and Briar are gold. Grave and Abyss are violet.',
+      rows: [['Stack', [['Q', 'violet'], ['J', 'jade']]]],
+      caption: 'A jade Jack can go below a violet Queen. Elk and Knot Shield are jade. Engraved Skull and Spider are violet.',
     },
     notes: ['Only a King or a stack led by a King can go in an empty lower column. The foundations use exact suits, even when two suits share a color.'],
   },

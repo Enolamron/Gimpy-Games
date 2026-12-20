@@ -18,12 +18,12 @@
     const tile = action ? button('', action, { className: 'wild-card', label: description, ...options }) : element('div', 'wild-card');
     tile.dataset.clan = card.clan;
     if (!action) tile.setAttribute('aria-label', description);
-    const art = element('img', 'wild-art');
-    art.src = GimpyTheme.portrait(clan?.character || 'gimpy');
-    art.alt = '';
-    art.draggable = false;
+    GimpyDeck.front(tile, {
+      faction: clan ? 'good' : 'evil',
+      illustration: GimpyTheme.portrait(clan?.character || 'gimpy'),
+    });
     const rune = element('span', 'wild-rune', label);
-    tile.append(art, element('span', 'wild-clan', `${clan?.icon || '✦'} ${clan?.name || 'Wild'}`), rune);
+    tile.append(element('span', 'wild-clan', `${clan?.icon || '✦'} ${clan?.name || 'Wild'}`), rune);
     return tile;
   }
 
