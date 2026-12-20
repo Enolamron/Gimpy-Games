@@ -1,0 +1,17 @@
+name = "gimpy-games-online"
+main = "worker.mjs"
+compatibility_date = "2025-04-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://enolamron.github.io"
+
+[dev]
+port = 8787
+
+[[durable_objects.bindings]]
+name = "TAVERN"
+class_name = "Tavern"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Tavern"]

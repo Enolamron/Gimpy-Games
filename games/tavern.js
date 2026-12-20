@@ -249,6 +249,7 @@
       if (scored.size === rules.length) {
         const { total } = totals();
         context.score(total);
+        context.finishScore?.(total);
         context.status(`Scorecard complete. You rolled ${total} points!`, true);
       } else context.status(`${rules[index][0]} scored ${earned}. Roll for the next turn.`);
       render();

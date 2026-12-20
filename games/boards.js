@@ -2,28 +2,7 @@
 
 (() => {
   const { games, grid, button, element, surface, controls, pick } = Playroom;
-  const steps = [[1, 0], [0, 1], [1, 1], [1, -1]];
-
-  function resultAt(board, width, height, start, length) {
-    const value = board[start];
-    if (!value) return [];
-    const x = start % width;
-    const y = Math.floor(start / width);
-    for (const [dx, dy] of steps) {
-      const path = [start];
-      for (const sign of [-1, 1]) {
-        for (let distance = 1; distance < length; distance++) {
-          const col = x + dx * distance * sign;
-          const row = y + dy * distance * sign;
-          const index = row * width + col;
-          if (col < 0 || col >= width || row < 0 || row >= height || board[index] !== value) break;
-          path.push(index);
-        }
-      }
-      if (path.length >= length) return path;
-    }
-    return [];
-  }
+  const { resultAt, landingIndex } = GimpyMatchRules;
 
   function addOpponent(context, change) {
     const select = element('select', 'control');
@@ -116,8 +95,7 @@
     }
 
     function bottom(col) {
-      for (let row = height - 1; row >= 0; row--) if (!values[row * width + col]) return row * width + col;
-      return -1;
+      return landingIndex(values, width, height, col);
     }
 
     function move(col) {

@@ -23,6 +23,7 @@
     board: '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="16" r="3"/><path d="M16 5v6m-3-3h6M8 13v6m-3-3h6"/>',
     arcade: '<path d="m13 3-8 11h6l-1 7 9-11h-6l1-7z"/>',
     dice: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01" stroke-width="2.8"/>',
+    trophy: '<path d="M8 4h8v6a4 4 0 0 1-8 0V4Zm0 2H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 2v5m-4 1h8"/>',
   };
 
   function icon(name) {
@@ -251,15 +252,25 @@
     }, { className: 'control quiet', label: 'How to play' });
     help.innerHTML = `${icon('help')} Rules`;
     actions.append(help, reset);
+    if (GimpyOnline.canPlay(item.id)) {
+      const multiplayer = element('a', 'control primary', 'Multiplayer');
+      multiplayer.href = `#room/${item.id}`;
+      actions.append(multiplayer);
+      toolbar.classList.add('multiplayer-toolbar');
+    }
     toolbar.append(status, actions);
     const body = element('div', 'game-stage');
     const best = element('div', 'best-score');
+    const score = element('form', 'score-submit');
+    score.hidden = true;
     function start(focus = false) {
       state.cleanup?.();
       body.replaceChildren();
       body.tabIndex = -1;
       status.classList.remove('success');
       status.textContent = '';
+      score.hidden = true;
+      score.replaceChildren();
       const lifetime = new AbortController();
       const timers = new Set();
       let pausedAt = null;
@@ -299,6 +310,15 @@
             persist();
           }
         },
+        finishScore(points) {
+          if (!GimpyOnline.scoreGames.includes(item.id)) return;
+          score.hidden = false;
+          GimpyOnline.scoreForm(score, item.id, points, lifetime.signal);
+        },
+        clearFinishedScore() {
+          score.hidden = true;
+          score.replaceChildren();
+        },
         key(handler) {
           document.addEventListener('keydown', event => {
             if (rules.open || event.target.closest?.('input, select, textarea, [contenteditable]')) return;
@@ -321,7 +341,7 @@
       };
       if (focus) body.focus();
     }
-    panel.append(toolbar, body, best, rules);
+    panel.append(toolbar, body, best, score, rules);
     game.append(back, heading, panel);
     main.append(game);
     start();
@@ -331,12 +351,14 @@
     state.cleanup?.();
     state.cleanup = null;
     const path = location.hash.slice(1);
-    const item = path.startsWith('game/') ? catalog.find(game => game.id === path.slice(5)) : null;
-    state.page = item ? 'game' : ['favorites', 'recent'].includes(path) ? path : 'library';
+    const [section, id, room, extra] = path.split('/');
+    const item = !extra && (section === 'game' && !room || section === 'room' && GimpyOnline.canPlay(id)) ?
+      catalog.find(game => game.id === id) : null;
+    state.page = item ? 'game' : section === 'scores' ? 'scores' : ['favorites', 'recent'].includes(path) ? path : 'library';
     document.body.dataset.page = state.page;
     main.replaceChildren();
     nav.replaceChildren();
-    [['library', 'grid', 'Games'], ['favorites', 'heart', 'Favorites'], ['recent', 'clock', 'Recent']].forEach(([page, symbol, label]) => {
+    [['library', 'grid', 'Games'], ['favorites', 'heart', 'Favorites'], ['recent', 'clock', 'Recent'], ['scores', 'trophy', 'Scores']].forEach(([page, symbol, label]) => {
       const link = element('a', 'nav-link');
       link.href = `#${page}`;
       link.innerHTML = `${icon(symbol)}<span>${label}</span>`;
@@ -350,13 +372,18 @@
       nav.append(link);
     });
     document.title = item ? `${item.name} — Gimpy Games` : 'Gimpy Games — Gimpy Realms';
-    if (item) { search.value = ''; renderGame(item); } else renderLibrary();
+    if (item) {
+      search.value = '';
+      if (section === 'room') state.cleanup = GimpyOnline.roomPage(main, item, room);
+      else renderGame(item);
+    } else if (state.page === 'scores') state.cleanup = GimpyOnline.leaderboard(main, catalog, state.best);
+    else renderLibrary();
   }
 
   search.addEventListener('input', () => {
     state.category = 'All';
     updateFilters();
-    if (state.page === 'game') location.hash = 'library';
+    if (state.page === 'game' || state.page === 'scores') location.hash = 'library';
     else renderList();
   });
   function updateFilters() {

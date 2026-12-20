@@ -284,6 +284,7 @@
     function launch() {
       if (mode === 'ended') return;
       if (mode === 'retry') {
+        context.clearFinishedScore?.();
         lives = 3;
         score = entryScore;
         mode = 'ready';
@@ -473,6 +474,7 @@
         unlockMouse();
         updateControls();
         report('Out of fireballs.');
+        context.finishScore?.(score);
         return;
       }
       mode = 'ready';
@@ -488,6 +490,7 @@
       updateControls();
       unlockMouse();
       context.status(`Magmunch’s hoard is clear! Score ${score}.`, true);
+      context.finishScore?.(score);
     }
 
     function emit(x, y, color, count, trail = false) {
