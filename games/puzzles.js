@@ -63,7 +63,10 @@
     toolGroup.classList.add('sudoku-tools');
     const board = surface(context, 9, 'sudoku-grid');
     const cells = grid(9, 9, (index, row, col) => {
-      const cell = button('', () => select(index), { className: 'cell' });
+      const cell = button('', () => {
+        if (index === current && isWrong(index)) enter(0);
+        else select(index);
+      }, { className: 'cell' });
       cell.classList.toggle('frame-right', col === 2 || col === 5);
       cell.classList.toggle('frame-bottom', row === 2 || row === 5);
       return cell;
@@ -73,14 +76,8 @@
     keypad.classList.add('sudoku-keypad');
     const notes = button('Notes', () => { noteMode = !noteMode; render(); }, { pressed: false });
     const erase = button('Erase', () => enter(0));
-    const check = button('Check grid', () => {
-      showErrors = true;
-      const wrong = values.filter((value, index) => value && value !== solution[index]).length;
-      context.status(wrong ? `${wrong} ${wrong === 1 ? 'number needs' : 'numbers need'} another look.` : 'Every number entered so far is correct.');
-      render();
-    });
-    controls(context, notes, erase, check);
-    let values, solution, given, pencils, current, noteMode, showErrors, ended;
+    controls(context, notes, erase);
+    let values, solution, given, pencils, current, noteMode, ended;
     reset();
 
     function reset() {
@@ -90,12 +87,16 @@
       values = [...given];
       pencils = grid(9, 9, () => new Set());
       current = given.indexOf(0);
-      noteMode = showErrors = ended = false;
+      noteMode = ended = false;
       context.status('Complete the grid.');
       render();
     }
 
     function select(index) { current = index; render(); }
+
+    function isWrong(index) {
+      return Boolean(values[index]) && values[index] !== solution[index];
+    }
 
     function enter(value) {
       if (ended || given[current]) return;
@@ -103,13 +104,13 @@
         const marks = pencils[current];
         if (marks.has(value)) marks.delete(value); else marks.add(value);
       } else {
-        values[current] = value;
+        values[current] = value === values[current] && isWrong(current) ? 0 : value;
         pencils[current].clear();
         if (values.every((value, index) => value === solution[index])) {
           ended = true;
           context.status('Sudoku solved!', true);
         } else {
-          context.status(values.every(Boolean) ? 'The grid is full. Check for any incorrect numbers.' : 'Complete the grid.');
+          context.status(isWrong(current) ? `${value} doesn’t fit here. Tap again to clear it.` : 'Complete the grid.');
         }
       }
       render();
@@ -122,9 +123,10 @@
         cell.classList.toggle('given', Boolean(given[index]));
         cell.classList.toggle('related', related);
         cell.classList.toggle('selected', current === index);
-        cell.classList.toggle('incorrect', showErrors && Boolean(value) && value !== solution[index]);
+        const wrong = isWrong(index);
+        cell.classList.toggle('incorrect', wrong);
         cell.tabIndex = current === index ? 0 : -1;
-        cell.setAttribute('aria-label', `Row ${Math.floor(index / 9) + 1}, column ${index % 9 + 1}: ${value || 'empty'}${given[index] ? ', given' : ''}`);
+        cell.setAttribute('aria-label', `Row ${Math.floor(index / 9) + 1}, column ${index % 9 + 1}: ${value || 'empty'}${given[index] ? ', given' : ''}${wrong ? ', incorrect' : ''}`);
         cell.textContent = value || '';
         if (!value && pencils[index].size) {
           const marks = element('span', 'pencil-marks');
@@ -133,7 +135,7 @@
         }
       });
       notes.setAttribute('aria-pressed', noteMode);
-      notes.disabled = erase.disabled = check.disabled = ended;
+      notes.disabled = erase.disabled = ended;
       for (const key of keypad.children) key.disabled = ended;
     }
 

@@ -16,7 +16,7 @@ select.control option { background: #362341; color: #fff2dc; }
 .sudoku-grid .cell.given { color: #fff1ce; background: linear-gradient(135deg, #6a5340, #4e3a34); box-shadow: inset 0 1px #ddb48b46; }
 .sudoku-grid .cell.related { background: #6c4e37; }
 .sudoku-grid .cell.selected { background: #d49a60; color: #2e2018; }
-.sudoku-grid .cell.incorrect { color: #fff0d8; background: #6b2447; box-shadow: inset 0 0 0 2px #ff8f9b; }
+.sudoku-grid .cell.incorrect { color: #fff4e7; background: #922f31; box-shadow: inset 0 0 0 2px #ff9683; }
 .sudoku-grid .frame-right { border-right: 3px solid var(--sudoku-divider); }
 .sudoku-grid .frame-bottom { border-bottom: 3px solid var(--sudoku-divider); }
 .sudoku-keypad .number-key { padding-inline: 0; }
@@ -151,6 +151,13 @@ select.control option { background: #362341; color: #fff2dc; }
 .lava-thumb[data-action='resume'] .lava-thumb-icon { width: 18px; height: 21px; margin-left: 3px; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .lava-legend { margin: 4px 0 0; font-size: .79rem; text-align: center; color: #eed0b7; }
 .lava-legend:empty { display: none; }
+.lava-effects { margin: 4px 0 0; padding: 4px; border: 1px solid #a96654; border-radius: 5px; background: #402631; color: #ffe1ab; text-align: center; font-size: .81rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.lava-guide { margin-top: 5px; border: 1px solid #6f4a52; border-radius: 7px; background: #2f202e; color: #f5d5b7; font-size: .83rem; }
+.lava-guide summary { min-height: 33px; padding: 7px 9px; cursor: pointer; font-weight: 750; }
+.lava-guide ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 11px; list-style: none; margin: 0; padding: 1px 9px 9px; }
+.lava-guide li { display: flex; align-items: start; gap: 5px; }
+.lava-guide strong { color: #ffebce; }
+.lava-chip { display: grid; flex: 0 0 18px; place-items: center; height: 18px; border-radius: 50%; background: var(--chip); color: #211321; font-size: .71rem; font-weight: 850; }
 .sequence-board { width: min(100%, 405px); }
 .sequence-pad { position: relative; isolation: isolate; overflow: hidden; border: 1px solid color-mix(in srgb, var(--chime) 70%, #1c1934); color: #fff0dc; text-shadow: 0 2px #1b162a; font: 800 1.3rem Georgia, serif; }
 .sequence-pad.pad-0, .sequence-pad.pad-1, .sequence-pad.pad-2, .sequence-pad.pad-3 { background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--chime) 38%, #251732), #261b39); }
@@ -225,6 +232,7 @@ select.control option { background: #362341; color: #fff2dc; }
   .blackjack-table { --card-width: clamp(78px, min(36vw, calc((100svh - 378px) * .36)), 151px); gap: 7px; padding: 6px; }
   .blackjack-controls .control { min-height: 45px; }
   .lava-field { width: min(100%, max(240px, calc(100svh - 250px)), 520px); }
+  .lava-guide ul { grid-template-columns: 1fr; }
   .dice-category { min-height: 44px; font-size: .73rem; }
   .dice-group h3 { font-size: .75rem; }
   .wild-table { padding-inline: 3px; }

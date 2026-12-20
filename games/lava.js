@@ -3,32 +3,52 @@
 (() => {
   const { games, button, element } = Playroom;
   const chambers = [
-    ['Cinder Gate', ['BBGBGBB', 'BBBBBBB', '.BBBBB.', '..BBB..']],
-    ['Obsidian Vault', ['OOBGBOO', 'OBOGOBO', 'BB...BB', '.BBOBB.', '..BBB..']],
-    ['Magmunch’s Hoard', ['GBBOBBG', 'BOOGOOB', 'OOBOBOO', '.GOBOG.', '..GBG..']],
+    ['Cinder Gate', ['BBGOBBB', 'BIBHBSB', 'BBBMBBB', '.BVBHB.']],
+    ['Obsidian Vault', ['OOSGSOO', 'OBVIBMO', 'BB...BB', '.MOHOV.', '..BSB..']],
+    ['Goozle’s Gullet', ['SBBOBBS', 'BOMBMOB', '.BIVIB.', 'OBSBSBO', '..GHG..']],
+    ['Frostfall Foundry', ['IOOBOOI', 'OMOGOHO', '.BVBVB.', 'BBOSOBB', '..IBI..']],
+    ['Magmunch’s Hoard', ['GOVHVOG', 'OBOMOBO', 'SIBOBIS', '.OGVGO.', '..MHM..']],
   ];
+  const powers = {
+    S: { name: 'Goozle Slime', badge: 'Slime', color: '#bbec71', icon: '●', tile: 0, seconds: 12, rule: 'Makes the paddle sticky for 12 seconds. A stuck ball waits for your next tap or click.' },
+    V: { name: 'Magma Volley', badge: 'Magma', color: '#ff9d59', icon: '▲', tile: 1, seconds: 9, rule: 'Fires two streams of molten shots for 9 seconds.' },
+    I: { name: 'Frostbite', badge: 'Frost', color: '#a8efff', icon: '❄', tile: 2, seconds: 10, rule: 'Slows every ball for 10 seconds.' },
+    M: { name: 'Hydra Split', badge: 'Hydra', color: '#d7acff', icon: '✣', tile: 3, rule: 'Spawns two more balls, up to five at once.' },
+    G: { name: 'Titan Guard', badge: 'Guard', color: '#ffe086', icon: '↔', tile: 4, seconds: 12, rule: 'Widens the paddle for 12 seconds and catches one missed ball with a glowing floor.' },
+    H: { name: 'Phoenix Heart', badge: 'Heart', color: '#ff98b6', icon: '♥', tile: 5, rule: 'Adds a spare fireball, up to five. A full stock earns 75 points instead.' },
+  };
 
   games.bricks = context => {
     const width = 480;
     const height = 465;
     const radius = 7;
+    const guardY = height - 12;
     const homeWidth = 82;
     const paddle = { x: width / 2, y: height - 28, width: homeWidth };
-    const ball = { x: paddle.x, y: paddle.y - radius, dx: 118, dy: -280 };
     const held = new Set();
     const particles = [];
-    const charms = [];
-    let bricks = [];
+    const drops = [];
+    const shots = [];
+    const expiry = new Map();
+    const listeners = new AbortController();
+    const scope = { signal: listeners.signal };
+    let bricks, balls, remaining;
     let level = 0;
     let lives = 3;
     let score = 0;
     let combo = 0;
-    let wideUntil = 0;
+    let ward = false;
+    let nextVolley = 0;
     let time = 0;
     let last = 0;
     let frame;
     let mode = 'ready';
     let gesture;
+    let pointerType;
+    let locked = false;
+    let suppressMenu = false;
+    let previousEffects = '';
+
     const field = element('div', 'lava-field');
     const canvas = element('canvas', 'brick-canvas lava-canvas');
     canvas.width = width;
@@ -36,66 +56,126 @@
     canvas.setAttribute('aria-label', 'Lava Smash playing field');
     const paint = canvas.getContext('2d');
     const backdrop = new Image();
+    const atlas = new Image();
     backdrop.src = 'assets/covers/bricks.webp';
-    backdrop.addEventListener('load', () => draw());
+    atlas.src = 'assets/lava-bricks.webp';
+    for (const image of [backdrop, atlas]) image.addEventListener('load', draw, scope);
+
     const track = element('div', 'lava-track');
     const start = button('', null, { className: 'lava-thumb' });
     const symbol = element('span', 'lava-thumb-icon');
     symbol.setAttribute('aria-hidden', 'true');
     start.append(symbol);
-    const legend = element('p', 'lava-legend');
     track.append(start);
-    field.append(canvas, track, legend);
+    const legend = element('p', 'lava-legend');
+    const effects = element('p', 'lava-effects');
+    effects.hidden = true;
+    const guide = element('details', 'lava-guide');
+    const tips = element('ul');
+    for (const power of Object.values(powers)) {
+      const entry = element('li');
+      const chip = element('span', 'lava-chip', power.icon);
+      chip.style.setProperty('--chip', power.color);
+      chip.setAttribute('aria-hidden', 'true');
+      const text = element('span');
+      text.append(element('strong', '', power.name), document.createTextNode(` ${power.rule}`));
+      entry.append(chip, text);
+      tips.append(entry);
+    }
+    guide.append(element('summary', '', 'Six brick powers'), tips);
+    field.append(canvas, track, legend, effects, guide);
     context.body.append(field);
-    updateThumb('launch', 'Launch fireball');
 
-    start.addEventListener('click', event => { if (event.detail === 0) toggle(); });
+    start.addEventListener('click', event => { if (event.detail === 0) useThumb(); });
     track.addEventListener('pointerdown', grabTrack);
     track.addEventListener('pointermove', dragTrack);
     track.addEventListener('pointerup', releaseTrack);
     track.addEventListener('lostpointercapture', event => { if (gesture?.id === event.pointerId) gesture = null; });
     canvas.addEventListener('pointerdown', event => {
+      if (event.button === 2 && document.pointerLockElement === canvas) {
+        suppressMenu = true;
+        event.preventDefault();
+        pause();
+        return;
+      }
+      suppressMenu = false;
       if (!event.isPrimary || event.button !== 0 || gesture) return;
-      canvas.setPointerCapture(event.pointerId);
+      pointerType = event.pointerType;
+      if (document.pointerLockElement === canvas) return;
+      if (pointerType !== 'mouse') canvas.setPointerCapture(event.pointerId);
       point(event);
     });
     canvas.addEventListener('pointermove', point);
+    canvas.addEventListener('click', event => {
+      if ((event.pointerType || pointerType) !== 'mouse' || event.button !== 0 || mode === 'ended') return;
+      launch();
+      lockMouse();
+    });
+    document.addEventListener('mousemove', event => {
+      if (document.pointerLockElement === canvas) shift(event.movementX * width / canvas.clientWidth);
+    }, scope);
+    document.addEventListener('pointerlockchange', () => {
+      const wasLocked = locked;
+      locked = document.pointerLockElement === canvas;
+      if (wasLocked && !locked) pause();
+      updateControls();
+    }, scope);
+    document.addEventListener('contextmenu', event => {
+      if (!suppressMenu && document.pointerLockElement !== canvas) return;
+      suppressMenu = false;
+      event.preventDefault();
+      pause();
+    }, scope);
     context.key(event => {
+      if (event.key === 'Escape' && mode === 'running') { pause(); return; }
       if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
       event.preventDefault();
       held.add(event.key);
       if (mode !== 'running' && !event.repeat) shift(event.key === 'ArrowLeft' ? -25 : 25);
     });
-    const release = event => held.delete(event.key);
-    window.addEventListener('keyup', release);
-    window.addEventListener('blur', pause);
+    window.addEventListener('keyup', event => held.delete(event.key), scope);
+    window.addEventListener('blur', pause, scope);
+    guide.addEventListener('toggle', () => { if (guide.open) pause(); });
     build();
     report();
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener('keyup', release);
-      window.removeEventListener('blur', pause);
+      listeners.abort();
+      unlockMouse();
     };
+
+    function lockMouse() {
+      if (!canvas.requestPointerLock || document.pointerLockElement) return;
+      try { canvas.requestPointerLock()?.catch(() => {}); } catch {}
+    }
+
+    function unlockMouse() {
+      if (document.pointerLockElement === canvas) document.exitPointerLock();
+    }
 
     function build() {
       bricks = chambers[level][1].flatMap((row, y) => Array.from(row).flatMap((kind, x) => kind === '.' ? [] : [{
-        x: 13 + x * 65, y: 29 + y * 32, w: 61, h: 26, kind, hp: kind === 'O' ? 2 : 1, row: y,
+        x: 13 + x * 65, y: 23 + y * 32, w: 61, h: 28, kind, hp: kind === 'O' ? 2 : 1, row: y,
       }]));
-      charms.length = 0;
+      remaining = bricks.length;
       particles.length = 0;
-      resetBall();
+      resetServe();
+    }
+
+    function resetServe() {
+      combo = 0;
+      ward = false;
+      expiry.clear();
+      drops.length = shots.length = 0;
+      paddle.width = homeWidth;
+      balls = [{ x: paddle.x, y: paddle.y - radius, dx: level % 2 ? -128 : 122, dy: -272 - level * 17, docked: true }];
+      updateEffects();
+      updateControls();
       draw();
     }
 
-    function resetBall() {
-      combo = 0;
-      wideUntil = 0;
-      paddle.width = homeWidth;
-      Object.assign(ball, { x: paddle.x, y: paddle.y - radius, dx: level % 2 ? -125 : 118, dy: -280 - level * 28 });
-    }
-
     function point(event) {
-      if (gesture) return;
+      if (gesture || document.pointerLockElement === canvas) return;
       const rect = canvas.getBoundingClientRect();
       shift((event.clientX - rect.left) * width / rect.width - paddle.x);
     }
@@ -125,14 +205,19 @@
       dragTrack(event);
       const tap = gesture.onThumb && !gesture.moved;
       gesture = null;
-      if (tap) toggle();
+      if (tap) useThumb();
     }
 
-    function updateThumb(action, label) {
+    function updateControls() {
+      const stuck = mode === 'running' && balls.some(ball => ball.docked);
+      const action = mode === 'paused' ? 'resume' : mode === 'ready' || stuck ? 'launch' : 'pause';
+      const label = stuck ? 'Release stuck fireball' : { resume: 'Resume', launch: 'Launch fireball', pause: 'Pause' }[action];
       start.dataset.action = action;
       start.setAttribute('aria-label', label);
       start.title = label;
-      legend.textContent = action === 'pause' ? 'Drag to steer · Tap to pause' : `Drag to steer · Tap to ${action}`;
+      legend.textContent = mode === 'ended' ? '' : locked
+        ? `${stuck ? 'Click to release · ' : ''}Esc or right-click to unlock`
+        : stuck ? 'Ball stuck · Tap or click to release' : `Drag to steer · Tap to ${action}`;
     }
 
     function shift(amount) {
@@ -141,124 +226,217 @@
       if (x === paddle.x) return;
       paddle.x = x;
       track.style.setProperty('--paddle-x', `${100 * x / width}%`);
-      if (mode === 'ready') ball.x = paddle.x;
+      for (const ball of balls) if (ball.docked) ball.x = x;
       if (mode !== 'running') draw();
     }
 
     function pause() {
       held.clear();
-      if (mode !== 'running') return;
-      cancelAnimationFrame(frame);
-      mode = 'paused';
-      updateThumb('resume', 'Resume');
-      report('Paused.');
+      if (mode === 'running') {
+        cancelAnimationFrame(frame);
+        mode = 'paused';
+        report('Paused.');
+      }
+      unlockMouse();
+      updateControls();
     }
 
-    function toggle() {
+    function useThumb() {
+      if (mode === 'running' && !balls.some(ball => ball.docked)) pause();
+      else launch();
+    }
+
+    function launch() {
       if (mode === 'ended') return;
-      if (mode === 'running') { pause(); return; }
-      mode = 'running';
-      last = 0;
-      updateThumb('pause', 'Pause');
+      balls.forEach(ball => { ball.docked = false; });
+      if (mode !== 'running') {
+        mode = 'running';
+        last = 0;
+        frame = requestAnimationFrame(tick);
+      }
+      updateControls();
       report();
-      frame = requestAnimationFrame(tick);
     }
 
     function report(message = '') {
-      context.status(`${chambers[level][0]} ${level + 1}/3 · Score ${score} · Fireballs ${lives}${combo > 1 ? ` · ${combo}× combo` : ''}${message ? ` · ${message}` : ''}`);
+      context.status(`${chambers[level][0]} ${level + 1}/${chambers.length} · Score ${score} · Lives ${lives}${balls.length > 1 ? ` · ${balls.length} balls` : ''}${combo > 1 ? ` · ${combo}× combo` : ''}${message ? ` · ${message}` : ''}`);
+    }
+
+    function active(kind) { return (expiry.get(kind) || 0) > time; }
+
+    function updateEffects() {
+      const labels = [...expiry].filter(([, until]) => until > time).map(([kind, until]) => `${powers[kind].badge} ${Math.ceil(until - time)}s`);
+      if (ward && active('G')) labels.push('Net ready');
+      const status = labels.join(' · ');
+      if (status === previousEffects) return;
+      previousEffects = status;
+      effects.textContent = status;
+      effects.hidden = !status;
     }
 
     function tick(now) {
-      const dt = last ? Math.min(.03, (now - last) / 1000) : 0;
+      if (mode !== 'running') return;
+      const dt = last ? Math.min(.033, (now - last) / 1000) : 0;
       last = now;
       time += dt;
-      paddle.width = time < wideUntil ? 134 : homeWidth;
+      paddle.width = active('G') ? 139 : homeWidth;
       const steer = Number(held.has('ArrowRight')) - Number(held.has('ArrowLeft'));
       shift(steer * 380 * dt);
-      for (let step = 0; step < 3 && mode === 'running'; step++) advance(dt / 3);
+      tickDrops(dt);
+      if (active('V') && time >= nextVolley) {
+        shots.push({ x: paddle.x - paddle.width * .36, y: paddle.y - 7 }, { x: paddle.x + paddle.width * .36, y: paddle.y - 7 });
+        nextVolley = time + .42;
+      }
+      for (let step = 0; step < 3 && mode === 'running'; step++) {
+        advanceBalls(dt / 3);
+        advanceShots(dt / 3);
+        if (!remaining) clearChamber();
+        else if (!balls.length) loseLife();
+      }
       if (mode === 'running') {
-        if (dt) emit(ball.x, ball.y, '#ff9148', 2, true);
-        tickEffects(dt);
+        if (dt) for (const ball of balls) if (!ball.docked) emit(ball.x, ball.y, active('I') ? '#91e7ff' : '#ff9148', 2, true);
+        tickParticles(dt);
+        updateEffects();
         frame = requestAnimationFrame(tick);
       }
       draw();
     }
 
-    function advance(dt) {
-      const old = { x: ball.x, y: ball.y };
-      ball.x += ball.dx * dt;
-      ball.y += ball.dy * dt;
-      if (ball.x < radius || ball.x > width - radius) {
-        ball.x = Math.max(radius, Math.min(width - radius, ball.x));
-        ball.dx *= -1;
-      }
-      if (ball.y < radius) { ball.y = radius; ball.dy = Math.abs(ball.dy); }
-      if (ball.dy > 0 && old.y + radius <= paddle.y && ball.y + radius >= paddle.y && Math.abs(ball.x - paddle.x) <= paddle.width / 2 + radius) {
-        const offset = (ball.x - paddle.x) / (paddle.width / 2);
-        const lateral = Math.max(-305, Math.min(305, offset * 275));
-        ball.dx = Math.abs(lateral) < 25 ? Math.sign(lateral || ball.dx || 1) * 25 : lateral;
-        ball.dy = -Math.max(245, Math.abs(ball.dy));
-        ball.y = paddle.y - radius;
-        combo = 0;
-        emit(ball.x, paddle.y, '#ffb65c', 12);
-        report();
-      }
-      const brick = bricks.find(({ hp, x, y, w, h }) => hp && ball.x + radius > x && ball.x - radius < x + w && ball.y + radius > y && ball.y - radius < y + h);
-      if (brick) crack(brick, old);
-      if (ball.y - radius > height && mode === 'running') {
-        lives--;
-        if (!lives) finish(false);
-        else {
-          mode = 'ready';
-          updateThumb('launch', 'Launch fireball');
-          charms.length = 0;
-          resetBall();
-          report('Fireball lost.');
+    function advanceBalls(dt) {
+      if (active('I')) dt *= .62;
+      let bounced = false;
+      for (let index = balls.length - 1; index >= 0; index--) {
+        const ball = balls[index];
+        if (ball.docked) continue;
+        const oldX = ball.x;
+        const oldY = ball.y;
+        ball.x += ball.dx * dt;
+        ball.y += ball.dy * dt;
+        if (ball.x < radius || ball.x > width - radius) {
+          ball.x = Math.max(radius, Math.min(width - radius, ball.x));
+          ball.dx *= -1;
+        }
+        if (ball.y < radius) { ball.y = radius; ball.dy = Math.abs(ball.dy); }
+        if (ball.dy > 0 && oldY + radius <= paddle.y && ball.y + radius >= paddle.y && Math.abs(ball.x - paddle.x) <= paddle.width / 2 + radius) {
+          const offset = (ball.x - paddle.x) / (paddle.width / 2);
+          const lateral = Math.max(-305, Math.min(305, offset * 275));
+          ball.dx = Math.abs(lateral) < 25 ? Math.sign(lateral || ball.dx || 1) * 25 : lateral;
+          ball.dy = -Math.max(245, Math.abs(ball.dy));
+          ball.y = paddle.y - radius;
+          if (active('S') && !balls.some(other => other.docked)) {
+            ball.docked = true;
+            ball.x = paddle.x;
+            updateControls();
+          }
+          combo = 0;
+          emit(ball.x, paddle.y, active('S') ? powers.S.color : '#ffb65c', 12);
+          bounced = true;
+        }
+        const brick = bricks.find(piece => overlaps(piece, ball.x, ball.y, radius));
+        if (brick) {
+          if (oldX + radius <= brick.x || oldX - radius >= brick.x + brick.w) { ball.x = oldX; ball.dx *= -1; }
+          else { ball.y = oldY; ball.dy *= -1; }
+          crack(brick, ball.x, ball.y);
+        }
+        if (ward && active('G') && ball.dy > 0 && oldY + radius <= guardY && ball.y + radius >= guardY) {
+          ward = false;
+          ball.y = guardY - radius;
+          ball.dy = -ball.dy;
+          emit(ball.x, guardY, powers.G.color, 22);
+          report('Titan net saved a ball!');
+        }
+        if (ball.y - radius > height) {
+          balls.splice(index, 1);
+          bounced = true;
         }
       }
+      if (bounced && balls.length) report();
     }
 
-    function crack(brick, old) {
-      if (old.x + radius <= brick.x || old.x - radius >= brick.x + brick.w) { ball.x = old.x; ball.dx *= -1; }
-      else { ball.y = old.y; ball.dy *= -1; }
+    function overlaps(brick, x, y, r) {
+      return brick.hp && x + r > brick.x && x - r < brick.x + brick.w && y + r > brick.y && y - r < brick.y + brick.h;
+    }
+
+    function advanceShots(dt) {
+      for (let index = shots.length - 1; index >= 0; index--) {
+        const shot = shots[index];
+        shot.y -= 620 * dt;
+        const brick = bricks.find(piece => overlaps(piece, shot.x, shot.y, 5));
+        if (brick) crack(brick, shot.x, shot.y);
+        if (brick || shot.y < -6) shots.splice(index, 1);
+      }
+    }
+
+    function crack(brick, x, y) {
       brick.hp--;
-      const gold = brick.kind === 'G';
-      emit(ball.x, ball.y, gold ? '#ffe471' : brick.kind === 'O' ? '#bd91ff' : '#ff7440', brick.hp ? 8 : 16);
+      const power = powers[brick.kind];
+      emit(x, y, power?.color || (brick.kind === 'O' ? '#c7a5ff' : '#ff884c'), brick.hp ? 8 : 16);
       if (brick.hp) return;
+      remaining--;
       combo++;
-      score += (gold ? 20 : 10) + Math.min(20, (combo - 1) * 4);
+      score += (power ? 20 : 10) + Math.min(20, (combo - 1) * 4);
       context.score(score);
-      if (gold) charms.push({ x: brick.x + brick.w / 2, y: brick.y + brick.h / 2 });
-      if (bricks.some(piece => piece.hp)) report();
-      else if (level + 1 === chambers.length) finish(true);
-      else {
-        level++;
-        mode = 'ready';
-        updateThumb('launch', 'Launch into the next chamber');
-        build();
-        report('Chamber cleared! Ready for the next gate.');
+      if (power) drops.push({ kind: brick.kind, x: brick.x + brick.w / 2, y: brick.y + brick.h / 2 });
+      report();
+    }
+
+    function tickDrops(dt) {
+      for (let index = drops.length - 1; index >= 0; index--) {
+        const drop = drops[index];
+        drop.y += 129 * dt;
+        if (drop.y >= paddle.y - 11 && drop.y <= paddle.y + 14 && Math.abs(drop.x - paddle.x) <= paddle.width / 2 + 9) {
+          drops.splice(index, 1);
+          collect(drop);
+        } else if (drop.y > height + 12) drops.splice(index, 1);
       }
     }
 
-    function tickEffects(dt) {
-      for (let index = charms.length - 1; index >= 0; index--) {
-        const charm = charms[index];
-        charm.y += 117 * dt;
-        if (charm.y > paddle.y - 7 && charm.y < paddle.y + 15 && Math.abs(charm.x - paddle.x) < paddle.width / 2 + 8) {
-          wideUntil = time + 9;
-          emit(charm.x, paddle.y, '#fff0a2', 22);
-          charms.splice(index, 1);
-          report('Paddle charm caught!');
-        } else if (charm.y > height) charms.splice(index, 1);
+    function collect({ kind, x }) {
+      const power = powers[kind];
+      if (power.seconds) expiry.set(kind, time + power.seconds);
+      let message = `${power.name}!`;
+      if (kind === 'V') nextVolley = time;
+      if (kind === 'G') ward = true;
+      if (kind === 'M') {
+        const source = balls.find(ball => !ball.docked) || balls[0];
+        const n = Math.min(2, 5 - balls.length);
+        const dy = -Math.max(225, Math.abs(source.dy));
+        for (const dx of [-195, 195].slice(0, n)) balls.push({ x: source.x, y: source.y, dx, dy, docked: false });
+        if (!n) message = 'Hydra Split · Five balls in play';
       }
-      for (let index = particles.length - 1; index >= 0; index--) {
-        const mote = particles[index];
-        mote.life -= dt;
-        if (mote.life <= 0) { particles.splice(index, 1); continue; }
-        mote.x += mote.dx * dt;
-        mote.y += mote.dy * dt;
-        mote.dy += dt * 110;
+      if (kind === 'H') {
+        if (lives < 5) lives++;
+        else { score += 75; context.score(score); message = 'Phoenix Heart · 75 bonus points'; }
       }
+      emit(x, paddle.y, power.color, 23);
+      updateEffects();
+      report(message);
+    }
+
+    function clearChamber() {
+      if (level + 1 === chambers.length) { finish(true); return; }
+      level++;
+      mode = 'ready';
+      build();
+      report('Chamber cleared! Launch for the next gate.');
+    }
+
+    function loseLife() {
+      lives--;
+      if (!lives) { finish(false); return; }
+      mode = 'ready';
+      resetServe();
+      report('Fireball lost.');
+    }
+
+    function finish(won) {
+      mode = 'ended';
+      expiry.clear();
+      start.disabled = true;
+      updateEffects();
+      updateControls();
+      unlockMouse();
+      context.status(won ? `Magmunch’s hoard is clear! Score ${score}.` : `Out of fireballs. Score ${score}.`, won);
     }
 
     function emit(x, y, color, count, trail = false) {
@@ -270,11 +448,15 @@
       }
     }
 
-    function finish(won) {
-      mode = 'ended';
-      start.disabled = true;
-      legend.textContent = '';
-      context.status(won ? `Magmunch’s hoard is clear! Score ${score}.` : `Out of fireballs. Score ${score}.`, won);
+    function tickParticles(dt) {
+      for (let index = particles.length - 1; index >= 0; index--) {
+        const mote = particles[index];
+        mote.life -= dt;
+        if (mote.life <= 0) { particles.splice(index, 1); continue; }
+        mote.x += mote.dx * dt;
+        mote.y += mote.dy * dt;
+        mote.dy += dt * 110;
+      }
     }
 
     function draw() {
@@ -287,75 +469,98 @@
         paint.drawImage(backdrop, (width - w) / 2, (height - h) / 2, w, h);
       }
       const shade = paint.createLinearGradient(0, 0, 0, height);
-      shade.addColorStop(0, '#181024dc');
-      shade.addColorStop(.66, '#1e1421ae');
+      shade.addColorStop(0, '#151023ed');
+      shade.addColorStop(.66, '#1e1421a9');
       shade.addColorStop(1, '#3c1612cb');
       paint.fillStyle = shade;
       paint.fillRect(0, 0, width, height);
       bricks.filter(brick => brick.hp).forEach(drawBrick);
-      paint.strokeStyle = '#ff9b4d80';
-      paint.lineWidth = 2;
-      paint.beginPath();
-      paint.moveTo(0, height - 7);
-      paint.lineTo(width, height - 7);
-      paint.stroke();
+      if (ward && active('G')) {
+        paint.fillStyle = powers.G.color;
+        paint.shadowBlur = 13;
+        paint.shadowColor = powers.G.color;
+        paint.fillRect(0, guardY, width, 3);
+        paint.shadowBlur = 0;
+      }
       particles.forEach(mote => {
         paint.globalAlpha = mote.life / mote.ttl;
         paint.fillStyle = mote.color;
         paint.fillRect(mote.x, mote.y, mote.size, mote.size);
       });
       paint.globalAlpha = 1;
-      charms.forEach(charm => {
-        paint.fillStyle = '#ffdd74';
-        paint.shadowColor = '#ffa829';
-        paint.shadowBlur = 16;
-        paint.beginPath();
-        paint.moveTo(charm.x, charm.y - 9);
-        paint.lineTo(charm.x + 8, charm.y);
-        paint.lineTo(charm.x, charm.y + 9);
-        paint.lineTo(charm.x - 8, charm.y);
-        paint.fill();
-        paint.shadowBlur = 0;
-      });
-      paint.fillStyle = '#4b2030';
+      drops.forEach(drawDrop);
+      drawPaddle();
+      for (const shot of shots) glow(shot.x, shot.y, 5, '#ffce88', '#ff472c');
+      const frosty = active('I');
+      for (const ball of balls) glow(ball.x, ball.y, radius, frosty ? '#dbf8ff' : '#fff0bd', frosty ? '#4dcfff' : '#ff6526');
+    }
+
+    function drawPaddle() {
+      const sticky = active('S') || (mode !== 'ready' && balls.some(ball => ball.docked));
+      const color = sticky ? '#4e802b' : active('V') ? '#9e3929' : '#4b2030';
+      paint.fillStyle = color;
       paint.beginPath();
       paint.roundRect(paddle.x - paddle.width / 2, paddle.y, paddle.width, 12, 5);
       paint.fill();
-      paint.strokeStyle = time < wideUntil ? '#ffd56b' : '#ff9b62';
+      paint.strokeStyle = sticky ? powers.S.color : active('G') ? powers.G.color : '#ff9b62';
+      paint.lineWidth = 2;
       paint.stroke();
-      paint.fillStyle = '#fff0bd';
-      paint.shadowColor = '#ff6526';
-      paint.shadowBlur = 18;
+      if (sticky) {
+        paint.fillStyle = '#92c451';
+        for (const offset of [-.32, -.12, .16, .39]) {
+          paint.beginPath();
+          paint.ellipse(paddle.x + paddle.width * offset, paddle.y + 9, 3.5, 6, 0, 0, Math.PI * 2);
+          paint.fill();
+        }
+      }
+      if (active('V')) {
+        glow(paddle.x - paddle.width * .36, paddle.y + 2, 4.5, '#ffcf86', '#ff6134');
+        glow(paddle.x + paddle.width * .36, paddle.y + 2, 4.5, '#ffcf86', '#ff6134');
+      }
+    }
+
+    function glow(x, y, r, fill, light) {
+      paint.fillStyle = fill;
+      paint.shadowColor = light;
+      paint.shadowBlur = 15;
       paint.beginPath();
-      paint.arc(ball.x, ball.y, radius, 0, Math.PI * 2);
+      paint.arc(x, y, r, 0, Math.PI * 2);
       paint.fill();
       paint.shadowBlur = 0;
     }
 
+    function drawDrop({ kind, x, y }) {
+      const { color, icon } = powers[kind];
+      glow(x, y, 11, color, color);
+      paint.fillStyle = '#211321';
+      paint.font = 'bold 14px system-ui';
+      paint.textBaseline = 'middle';
+      paint.textAlign = 'center';
+      paint.fillText(icon, x, y + 1);
+    }
+
     function drawBrick({ x, y, w, h, kind, hp, row }) {
-      const colors = kind === 'G' ? ['#e5a541', '#774020', '#ffde7b'] : kind === 'O' ? ['#554271', '#241a37', hp === 1 ? '#ffa162' : '#b28bd6'] : [row % 2 ? '#8d413f' : '#c05b3b', '#452031', '#ed825a'];
-      const fill = paint.createLinearGradient(x, y, x, y + h);
-      fill.addColorStop(0, colors[0]);
-      fill.addColorStop(1, colors[1]);
+      const power = powers[kind];
+      const tile = power?.tile ?? (kind === 'O' ? hp === 2 ? 7 : 8 : 6);
+      if (atlas.complete && atlas.naturalWidth) {
+        const sw = atlas.naturalWidth / 3;
+        const sh = atlas.naturalHeight / 3;
+        paint.drawImage(atlas, tile % 3 * sw, Math.floor(tile / 3) * sh, sw, sh, x, y, w, h);
+        return;
+      }
       paint.beginPath();
       paint.roundRect(x, y, w, h, 5);
-      paint.fillStyle = fill;
+      paint.fillStyle = kind === 'O' ? '#3b3052' : row % 2 ? '#653849' : '#654532';
       paint.fill();
-      paint.strokeStyle = colors[2];
-      paint.lineWidth = 1.4;
+      paint.strokeStyle = power?.color || (kind === 'O' ? hp === 2 ? '#ad87ce' : '#f7a5db' : '#d98d61');
+      paint.lineWidth = 1.5;
       paint.stroke();
-      paint.strokeStyle = `${colors[2]}a0`;
-      paint.beginPath();
-      paint.moveTo(x + 9, y + 7);
-      paint.lineTo(x + 25, y + 7);
-      paint.lineTo(x + 31, y + 17);
-      paint.lineTo(x + 51, y + 18);
-      paint.stroke();
-      if (kind === 'G') {
-        paint.fillStyle = '#fff0a4';
-        paint.font = 'bold 17px Georgia';
+      if (power) {
+        paint.fillStyle = power.color;
+        paint.font = 'bold 17px system-ui';
         paint.textAlign = 'center';
-        paint.fillText('✦', x + w / 2, y + 19);
+        paint.textBaseline = 'middle';
+        paint.fillText(power.icon, x + w / 2, y + h / 2);
       }
     }
   };
