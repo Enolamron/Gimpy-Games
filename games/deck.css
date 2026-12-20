@@ -38,16 +38,17 @@
 }
 .deck-sigil { display: block; aspect-ratio: 1; object-fit: contain; }
 .deck-index .deck-sigil { width: clamp(8px, 19cqi, 26px); }
-.deck-pips { position: absolute; inset: 27% 8% 12%; }
+.deck-pips { position: absolute; inset: 34% 13% 22%; }
+.deck-pips:has(> :nth-child(9)) { --pip-width: 17.5%; }
 .deck-pip {
   position: absolute;
-  width: 19%;
+  width: var(--pip-width, 23%);
   aspect-ratio: 1;
   object-fit: contain;
   transform: translate(-50%, -50%);
   filter: drop-shadow(0 1px 1px #03050a);
 }
-.deck-ace .deck-pip { width: 63%; }
+.deck-ace .deck-pip { width: 69%; }
 .deck-illustration {
   position: absolute;
   inset: 11% 8% 8%;

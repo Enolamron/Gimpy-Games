@@ -3,10 +3,10 @@
 window.GimpyDeck = (() => {
   const { button, element, shuffle } = Playroom;
   const suits = [
-    { id: 'elk', name: 'Elk', faction: 'good', royalty: ['Cenari Scout', 'Cenari Queen', 'Elk King'] },
-    { id: 'shield', name: 'Knot Shield', faction: 'good', royalty: ['Gimpy', 'Shield Queen', 'Myrthin King'] },
-    { id: 'skull', name: 'Engraved Skull', faction: 'evil', royalty: ['Bonkbone', 'Velkrin Queen', 'Gravegob'] },
-    { id: 'spider', name: 'Spider', faction: 'evil', royalty: ['Luregob', 'Silk Queen', 'Spider King'] },
+    { id: 'elk', name: 'Elk', faction: 'good', royalty: ['Cenari Knight', 'Cenari Queen', 'Elk King'] },
+    { id: 'shield', name: 'Knot Shield', faction: 'good', royalty: ['Myrthin Prince', 'Myrthin Queen', 'Myrthin King'] },
+    { id: 'skull', name: 'Engraved Skull', faction: 'evil', royalty: ['Bonkbone', 'Bone Queen', 'Gravegob'] },
+    { id: 'spider', name: 'Spider', faction: 'evil', royalty: ['Silk Prince', 'Silk Queen', 'Silk King'] },
   ];
   const ranks = { 1: 'Ace', 11: 'Jack', 12: 'Queen', 13: 'King' };
   const pipPatterns = {
@@ -55,7 +55,7 @@ window.GimpyDeck = (() => {
     if (hidden) return face;
     front(face, {
       faction: suit.faction,
-      illustration: royal ? `assets/cards/${suit.id}-${ranks[rank].toLowerCase()}.webp` : undefined,
+      illustration: royal ? `assets/cards/${suit.id}-${ranks[rank].toLowerCase()}.webp?v=2` : undefined,
       title: royal,
     });
     face.title = accessibleName;
