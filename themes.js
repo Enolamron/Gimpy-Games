@@ -3,6 +3,7 @@
 window.GimpyTheme = (() => {
   const portraits = ['gimpy', 'emberimp', 'droplurk', 'goozle', 'turtle', 'fox', 'frog', 'bonkbone', 'craggle', 'mossgrum', 'gravegob', 'gloomfin', 'velkrin', 'galeek', 'gillgrub', 'myrthin'];
   const catalog = [
+    ['slimeworks', 'Goozle’s Slimeworks', 'Logic', 'Pipe puzzle', 'Reedtail Marsh', '#d3eb82', 'goozle', 'Rotate the pipes and fill the slime tank across 20 chambers.'],
     ['sudoku', 'Craggle’s Nine Stones', 'Logic', 'Sudoku', 'Mossgate Ruins', '#d8ab67', 'craggle', 'Craggle knocked the numbers out of their sockets. Put them back.'],
     ['letterbox', 'Gimpy’s Rune Riddle', 'Word', 'Five-letter guessing', 'The Rune Attic', '#c8a1ff', 'gimpy', 'The goblin locked his spellbook with a five-letter word.'],
     ['word-search', 'Gillgrub’s Reed Hunt', 'Word', 'Word search', 'Reedtail Marsh', '#91d8d0', 'gillgrub', 'Fish the hidden words out of the reeds.'],

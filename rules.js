@@ -1,6 +1,17 @@
 'use strict';
 
 window.GimpyRules = {
+  slimeworks: {
+    goal: 'Connect the glowing slime pump on the left to the tank on the right. The tank fills as soon as the route reaches its inlet.',
+    steps: [
+      ['Start at the pump.', 'Tap a straight pipe or elbow to turn it one quarter-turn clockwise. Start with the tile beside the glowing pump.'],
+      ['Follow the glow.', 'Slime lights up the pipes it can reach. The bright dot marks the open end. Turn the next pipe so both openings meet.'],
+      ['Cross through the center.', 'A crossover has separate north-to-south and east-to-west lanes. Slime continues straight through whichever lane it enters.'],
+    ],
+    example: { title: 'A turn in the route', rows: [['Slime', [['━', 'right'], ['┓', 'right']]], ['Next tile', [['', 'unused'], ['┃', 'right']]]],
+      caption: 'The elbow turns the route downward into the vertical pipe.' },
+    notes: ['Use Puzzles to choose any chamber or view your best move counts. Reset restores the current puzzle’s starting positions. Puzzle progress is saved on this device.'],
+  },
   sudoku: {
     goal: 'Fill all the empty squares so every row, every column, and every outlined 3 × 3 box contains the digits 1 through 9 exactly once.',
     steps: [

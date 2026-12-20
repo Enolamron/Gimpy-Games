@@ -125,10 +125,11 @@ test('Wild Deck keeps both hands private and a Toll draws two and retains the tu
   assert.equal(match.winner, 1);
 });
 
-test('All 20 games support rooms and challenges start only when both players are ready', async () => {
+test('All 21 games support rooms and challenges start only when both players are ready', async () => {
   const { call, advanceMs } = fixture();
   const games = (await call('games')).games;
-  assert.equal(games.length, 20);
+  assert.equal(games.length, 21);
+  assert.ok(games.includes('slimeworks'));
   for (const game of games) {
     const host = crypto.randomUUID();
     const guest = crypto.randomUUID();

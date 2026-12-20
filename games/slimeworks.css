@@ -1,0 +1,197 @@
+.slimeworks {
+  width: min(100%, 570px);
+  padding: 5px;
+  border: 1px solid #886145;
+  border-radius: 12px;
+  background: #25182c;
+  box-shadow: 0 5px 16px #1009148c;
+}
+.slime-scene {
+  --scene-rim: #a4bd5a;
+  --scene-tint: #263a29;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--scene-rim), #503535 52%);
+  border-radius: 8px;
+  background: linear-gradient(#20152b33, #2519318c), var(--chamber-art) center / cover, var(--scene-tint);
+}
+.slime-scene[data-region='caldera'] { --scene-rim: #eba469; --scene-tint: #63372c; }
+.slime-scene[data-region='amethyst'] { --scene-rim: #baacff; --scene-tint: #413b70; }
+.slime-scene[data-region='crypt'] { --scene-rim: #ca99b3; --scene-tint: #413048; }
+.slime-chamber {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  flex-wrap: wrap;
+  column-gap: 8px;
+  min-height: 50px;
+  padding: 8px 8px 5px;
+  background: linear-gradient(90deg, #1d1425e0, #1d14256b 73%, #1d1425ac);
+  text-shadow: 0 1px 2px #170916;
+}
+.slime-chamber-name { color: #fff0ca; font: 700 clamp(.96rem, 4vw, 1.36rem)/1.1 Georgia, serif; }
+.slime-chamber-count { color: #f5e5bc; font-size: .75rem; font-weight: 750; white-space: nowrap; }
+.slime-rig {
+  --slime-side: clamp(20px, 6.5vw, 51px);
+  position: relative;
+  padding: 5px var(--slime-side) 7px;
+}
+.slime-assembly { position: relative; }
+.slime-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--slime-size), minmax(0, 1fr));
+  width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 2px solid #d39a54;
+  border-radius: 8px;
+  background: #221928;
+  box-shadow: 0 0 0 1px #3a2519, 0 3px 7px #140b16ad;
+}
+.slime-tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid #786373;
+  border-radius: 4px;
+  background: linear-gradient(145deg, #4c3b4c, #332834 76%);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.slime-tile.wet { border-color: #949054; background: radial-gradient(ellipse at center, #566044, #393344 75%); }
+.slime-tile[aria-disabled='true'] { cursor: default; }
+.slime-tile:focus-visible { z-index: 3; outline: 2px solid #ffdc8c; outline-offset: -2px; }
+.slime-pipe {
+  position: absolute;
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  transform-origin: center;
+  transition: transform 128ms ease-out;
+  pointer-events: none;
+  user-select: none;
+}
+.slime-tile[data-leak]:not([data-leak=''])::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  width: 16%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #f6ff9b;
+  box-shadow: 0 0 5px 2px #a8f529;
+  pointer-events: none;
+}
+.slime-tile[data-leak='north']::after { top: 3%; }
+.slime-tile[data-leak='east']::after { right: 3%; }
+.slime-tile[data-leak='south']::after { bottom: 3%; }
+.slime-tile[data-leak='west']::after { left: 3%; }
+.slime-inlet, .slime-tank {
+  position: absolute;
+  z-index: 2;
+  width: var(--slime-side);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.slime-inlet {
+  top: var(--inlet-y);
+  right: 100%;
+  height: clamp(14px, 4.9vw, 23px);
+  border: 1px solid #eab37b;
+  border-radius: 7px 0 0 7px;
+  background: radial-gradient(ellipse at 36% 45%, #f5ff87 9%, #a8ee37 28%, #698327 38%, transparent 40%),
+    linear-gradient(#513218, #c9914e 34%, #7b512b 72%, #311521);
+  box-shadow: inset 0 0 0 2px #543318, 0 1px 3px #1a1020;
+}
+.slime-tank {
+  top: var(--outlet-y);
+  left: 100%;
+  display: grid;
+  justify-items: center;
+  padding-inline: 1px;
+  filter: drop-shadow(0 3px 2px #100914ad);
+}
+.slime-tank::before {
+  content: '';
+  position: absolute;
+  top: 48%;
+  left: 0;
+  width: 45%;
+  height: clamp(8px, 3vw, 14px);
+  border-block: 1px solid #f6bc76;
+  background: linear-gradient(#b48046, #5c321f 76%);
+  transform: translateY(-50%);
+}
+.slime-gauge {
+  z-index: 1;
+  width: 55%;
+  aspect-ratio: 1;
+  margin-bottom: -1px;
+  border: 2px solid #c28a47;
+  border-radius: 50%;
+  background: conic-gradient(from 5deg, #fcdfa6 0 36%, #94c84c 36% 46%, #edca84 46% 100%);
+}
+.slime-gauge::after {
+  content: '';
+  display: block;
+  width: 1px;
+  height: 75%;
+  margin: 11% auto;
+  background: linear-gradient(transparent 42%, #65392a 43%);
+  transform: rotate(-50deg);
+  transition: transform .85s ease-out;
+}
+.slime-glass {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  width: calc(100% - 2px);
+  aspect-ratio: .52;
+  border: 2px solid #ba8248;
+  border-block-width: 3px;
+  border-radius: 27%;
+  background: linear-gradient(110deg, #ffffff2b 10%, transparent 35%), #231b2abf;
+  box-shadow: inset 0 0 0 1px #f5cb8590;
+}
+.slime-liquid {
+  position: absolute;
+  inset: auto 1px 0;
+  height: 0;
+  background: radial-gradient(circle at 24% 72%, #eafc9b 0 5%, transparent 7%), radial-gradient(circle at 67% 37%, #eaffac 0 5%, transparent 8%),
+    radial-gradient(circle at 65% 80%, #d2ff62 0 8%, transparent 10%), linear-gradient(#d6ff50, #87ba27 78%, #58901f);
+  border-radius: 24% 30% 5% 5%;
+  transition: height .95s cubic-bezier(.22,.54,.52,1);
+}
+.slime-filled .slime-liquid { height: 93%; }
+.slime-filled .slime-gauge::after { transform: rotate(49deg); }
+.slime-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-top: 5px;
+}
+.slime-actions .control { min-height: 44px; padding-inline: clamp(7px, 2.35vw, 13px); }
+.slime-moves { padding-inline: 4px; color: #f1d1a2; font-size: .85rem; font-variant-numeric: tabular-nums; }
+.slime-puzzles[open] { grid-template-rows: auto minmax(0, 1fr); }
+.slime-puzzle-list { display: grid; gap: 12px; }
+.slime-puzzle-group h3 { margin: 0 0 5px; color: #eec495; }
+.slime-puzzle-buttons { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.slime-puzzle-buttons .control {
+  min-height: 44px;
+  padding: 2px;
+  background: linear-gradient(#160e1a45, #160e1ac7), var(--puzzle-art) center / cover, #37253b;
+  text-shadow: 0 1px 2px #140d19;
+}
+.slime-puzzle-buttons [aria-current='true'] { border-color: #dfad60; color: #ffda93; }
+@media (max-width: 390px) {
+  .slimeworks { padding: 3px; }
+  .slime-chamber { min-height: 40px; padding-top: 5px; }
+}
+@media (min-height: 700px) {
+  .slime-chamber { min-height: clamp(50px, calc(100svh - 640px), 86px); }
+}

@@ -1,6 +1,6 @@
 # Gimpy Games
 
-Twenty browser games set in Gimpy Realms. Meet the creatures on the game covers, in the decks, and on the boards. The app includes the artwork, rules, and English word list.
+Twenty-one browser games set in Gimpy Realms. Meet the creatures on the game covers, in the decks, and on the boards. The app includes the artwork, rules, and English word list.
 
 ## Play
 
@@ -14,10 +14,10 @@ Share the ZIP through Google Drive for downloading. To publish a click-to-play l
 
 ## Online play and scores
 
-All 20 games have a **Multiplayer** option. Create a room and use **Messenger**, **Share invite** on supported devices, or **Copy link**. Your friend opens the link and taps **Join game** to take the second seat. Returning to the same invite in the same browser offers **Rejoin game** for either player. Each room stays open for 24 hours and supports rematches.
+All 21 games have a **Multiplayer** option. Create a room and use **Messenger**, **Share invite** on supported devices, or **Copy link**. Your friend opens the link and taps **Join game** to take the second seat. Returning to the same invite in the same browser offers **Rejoin game** for either player. Each room stays open for 24 hours and supports rematches.
 
 - **Shared matches** cover Four in a Row, Tic-Tac-Toe, Checkers, Reversi, Critter Doubles, and Wild Deck. The server validates turns and keeps facedown cards and the other player’s hand private.
-- **Puzzle races** cover Sudoku, Reed Hunt, Solitaire, Hidden Mosaic, Luregob’s Grotto, and Ruin Slide. Both players get the same puzzle, and the first to solve it wins.
+- **Puzzle races** cover Sudoku, Reed Hunt, Solitaire, Hidden Mosaic, Luregob’s Grotto, Ruin Slide, and Goozle’s Slimeworks. Both players get the same puzzle, and the first to solve it wins.
 - **Score challenges** cover Rune Riddle, Word Forge, Blackjack, Crystal Crush, Lava Smash, Wind Chimes, Bone Roll, and Firefly Feast. Compare points from the same starting setup on a shared clock. Blackjack compares hands won across five deals.
 
 Both players tap **Ready** before a challenge starts. A challenge’s clock continues while a player is away. Reopening the room preserves posted points and the clock. The playable board starts again from the same setup if the page was closed or refreshed.
@@ -34,6 +34,8 @@ npx wrangler@4.176.0 dev --config backend/wrangler.toml --var "ALLOWED_ORIGINS:h
 ```
 
 Run the room and score tests with `node --test backend/tavern.test.mjs` on Node.js 24 or later.
+
+Run `node --test games/slimeworks.test.mjs` to check the 20 pipe layouts and their solutions.
 
 ### Host online
 

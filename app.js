@@ -3,7 +3,7 @@
 (() => {
   const { games, button, element, pick } = Playroom;
   const { catalog: lineup, portrait } = GimpyTheme;
-  const featured = ['letterbox', 'bricks', 'wild', 'memory', 'dice', 'sudoku'];
+  const featured = ['slimeworks', 'bricks', 'wild', 'memory', 'dice', 'sudoku'];
   const catalog = [...featured.map(id => lineup.find(item => item.id === id)), ...lineup.filter(item => !featured.includes(item.id))];
 
   const iconPaths = {
@@ -120,7 +120,8 @@
   function renderLibrary() {
     if (state.page === 'library') {
       const hero = element('section', 'hero');
-      hero.innerHTML = '<div class="hero-art" aria-hidden="true"></div><div class="hero-content"><p class="hero-label"><span aria-hidden="true">✦</span> Gimpy Realms</p><h1>Gimpy <em>Games</em></h1><p class="hero-description">Twenty games. A tavern full of monsters. Pull up a stool.</p></div>';
+      hero.innerHTML = '<div class="hero-art" aria-hidden="true"></div><div class="hero-content"><p class="hero-label"><span aria-hidden="true">✦</span> Gimpy Realms</p><h1>Gimpy <em>Games</em></h1><p class="hero-description"></p></div>';
+      hero.querySelector('.hero-description').textContent = `${catalog.length} games. A tavern full of monsters. Pull up a stool.`;
       const surprise = button('', () => { location.hash = `game/${pick(catalog).id}`; }, { className: 'surprise' });
       surprise.innerHTML = `${icon('dice')} Surprise me`;
       hero.querySelector('.hero-content').append(surprise);
@@ -251,7 +252,8 @@
       rules.dispatchEvent(new Event('rules-open'));
     }, { className: 'control quiet', label: 'How to play' });
     help.innerHTML = `${icon('help')} Rules`;
-    actions.append(help, reset);
+    actions.append(help);
+    if (item.id !== 'slimeworks') actions.append(reset);
     if (GimpyOnline.canPlay(item.id)) {
       const multiplayer = element('a', 'control primary', 'Multiplayer');
       multiplayer.href = `#room/${item.id}`;

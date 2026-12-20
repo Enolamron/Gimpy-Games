@@ -14,6 +14,7 @@ globalThis.GimpyMatchRules = (() => {
     nonogram: { challenge: 'race', seconds: 300 },
     lights: { challenge: 'race', seconds: 300 },
     slide: { challenge: 'race', seconds: 600 },
+    slimeworks: { challenge: 'race', seconds: 480 },
     letterbox: { challenge: 'score', seconds: 300, limit: 6, goal: 'Guess the same word. Fewer guesses earn more points.' },
     'tile-words': { challenge: 'score', seconds: 300, limit: 5000, goal: 'Build words from the same starting rack. Most points wins.' },
     blackjack: { challenge: 'score', seconds: 240, limit: 5, goal: 'Play five hands against Cindergut. Most hands won wins.' },
