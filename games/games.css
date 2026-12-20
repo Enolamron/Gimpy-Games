@@ -108,7 +108,6 @@
 .solitaire-table .playing-card { width: 100%; max-width: 82px; container-type: inline-size; }
 .solitaire-table .card-corner { font-size: clamp(7px, 22cqi, 14px); left: 2px; top: 1px; }
 .solitaire-table .card-suit { font-size: clamp(10px, 52cqi, 30px); padding-top: 2px; }
-.solitaire-column { min-height: 135px; }
 .solitaire-column .playing-card + .playing-card { margin-top: calc(-1 * clamp(23px, 7.9vw, 86px)); }
 .solitaire-column { container-type: inline-size; }
 .solitaire-column .playing-card + .playing-card { margin-top: calc(-1 * min(113cqi, 88px)); }

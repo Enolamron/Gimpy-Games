@@ -103,6 +103,29 @@ select.control option { background: #362341; color: #fff2dc; }
 .solitaire-table .card-suit { font-size: clamp(9px, 26cqi, 19px); }
 .solitaire-column .playing-card + .playing-card { margin-top: calc(-1 * min(96cqi, 80px)); }
 .solitaire-column .playing-card.card-back + .playing-card { margin-top: calc(-1 * min(108cqi, 90px)); }
+.solitaire-table [data-faction='good'], .solitaire-faction[data-faction='good'] { --court-foil: #ffe1a2; --court-rim: #bc8943; --court-light: #63421d; --court-dark: #25180f; }
+.solitaire-table [data-faction='evil'], .solitaire-faction[data-faction='evil'] { --court-foil: #ecd4ff; --court-rim: #ae82cf; --court-light: #4a2f67; --court-dark: #20132f; }
+.playing-card.court-card { border-color: var(--court-rim); border-radius: 5px; color: var(--court-foil); background: radial-gradient(ellipse at 50% 45%, var(--court-light), var(--court-dark) 79%); }
+.court-card::after { content: ''; position: absolute; inset: 2px; border: 1px solid color-mix(in srgb, var(--court-foil) 55%, transparent); border-radius: 3px; background: none; pointer-events: none; z-index: 0; }
+.court-card:not(.court-art-card)::before { content: ''; position: absolute; inset: 15% 8%; border: 1px solid color-mix(in srgb, var(--court-rim) 65%, transparent); border-radius: 52% 52% 46% 46%; background: repeating-conic-gradient(from 12deg, transparent 0deg 15deg, #fff3d70e 16deg 17deg, transparent 18deg 30deg); pointer-events: none; }
+.court-index { position: absolute; z-index: 2; inset: 0 auto auto 0; min-width: 62%; max-width: 96%; display: flex; align-items: center; gap: 2px; padding: 1px 3px 2px; border: 1px solid var(--court-rim); border-top: 0; border-left: 0; border-radius: 0 0 6px 0; background: var(--court-dark); color: var(--court-foil); line-height: 1; font-family: Georgia, serif; font-size: clamp(9px, 23cqi, 19px); font-variant-numeric: lining-nums tabular-nums; }
+.court-index .court-sigil { width: clamp(7px, 20cqi, 18px); }
+.court-sigil { display: block; aspect-ratio: 1; object-fit: contain; }
+.court-illustration { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.court-art-card::after { box-shadow: inset 0 0 7px 1px #160f2460; }
+.court-pips { position: absolute; inset: 25% 10% 18%; }
+.court-pip { position: absolute; width: clamp(5px, 18cqi, 14px); aspect-ratio: 1; object-fit: contain; transform: translate(-50%, -50%); }
+.court-title { position: absolute; z-index: 1; bottom: 3px; left: 3px; right: 3px; padding: 2px 1px; border-radius: 2px; background: var(--court-dark); color: var(--court-foil); font: 700 clamp(6px, 12cqi, 11px)/1 Georgia, serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.playing-card.court-foundation { border-color: var(--court-rim); background: color-mix(in srgb, var(--court-dark) 70%, #182732); }
+.court-foundation .court-sigil { width: 65%; filter: drop-shadow(0 1px 2px #110a18); }
+.solitaire-courts { display: flex; width: min(100%, 650px); gap: 5px; }
+.solitaire-faction { display: flex; flex: 1 1 0; justify-content: center; align-items: center; flex-wrap: wrap; gap: 3px 8px; padding: 4px; border: 1px solid var(--court-rim); border-radius: 6px; color: var(--court-foil); background: var(--court-dark); font-size: .76rem; }
+.solitaire-court-name { display: inline-flex; align-items: center; gap: 3px; }
+.solitaire-court-name .court-sigil { width: 13px; }
+@container (max-width: 57px) {
+  .court-title { display: none; }
+  .court-pips { bottom: 12%; }
+}
 .memory-board { width: min(100%, 430px); gap: 5px; }
 .memory-card { position: relative; overflow: hidden; aspect-ratio: .81; box-shadow: 0 3px 7px #0f09178f; border-radius: 6px; }
 .memory-card.face-up { background: #21182b; color: #fff2dc; border-color: #d8a367; }
@@ -149,6 +172,7 @@ select.control option { background: #362341; color: #fff2dc; }
 .lava-thumb-icon { display: block; width: 23px; height: 24px; background: currentColor; clip-path: polygon(50% 0, 100% 44%, 70% 44%, 70% 77%, 56% 100%, 44% 100%, 30% 77%, 30% 44%, 0 44%); pointer-events: none; }
 .lava-thumb[data-action='pause'] .lava-thumb-icon { height: 19px; width: 16px; background: linear-gradient(90deg, currentColor 35%, transparent 35% 65%, currentColor 65%); clip-path: none; }
 .lava-thumb[data-action='resume'] .lava-thumb-icon { width: 18px; height: 21px; margin-left: 3px; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.lava-thumb[data-action='retry'] .lava-thumb-icon { width: auto; height: auto; clip-path: none; background: none; font: 850 27px/1 'Segoe UI', sans-serif; }
 .lava-legend { margin: 4px 0 0; font-size: .79rem; text-align: center; color: #eed0b7; }
 .lava-legend:empty { display: none; }
 .lava-effects { margin: 4px 0 0; padding: 4px; border: 1px solid #a96654; border-radius: 5px; background: #402631; color: #ffe1ab; text-align: center; font-size: .81rem; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -231,6 +255,9 @@ select.control option { background: #362341; color: #fff2dc; }
   .rune-tile { aspect-ratio: auto; min-height: clamp(29px, calc((100svh - 435px) / 6), 63px); font-size: clamp(1.38rem, 6.9vw, 2.45rem); }
   .blackjack-table { --card-width: clamp(78px, min(36vw, calc((100svh - 378px) * .36)), 151px); gap: 7px; padding: 6px; }
   .blackjack-controls .control { min-height: 45px; }
+  .solitaire-faction { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 3px; text-align: center; }
+  .solitaire-faction strong { grid-column: 1 / -1; }
+  .solitaire-court-name { justify-content: center; }
   .lava-field { width: min(100%, max(240px, calc(100svh - 250px)), 520px); }
   .lava-guide ul { grid-template-columns: 1fr; }
   .dice-category { min-height: 44px; font-size: .73rem; }

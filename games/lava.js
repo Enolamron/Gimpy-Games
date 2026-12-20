@@ -1,13 +1,32 @@
 'use strict';
 
 (() => {
-  const { games, button, element } = Playroom;
+  const { games, button, element, shuffle } = Playroom;
   const chambers = [
-    ['Cinder Gate', ['BBGOBBB', 'BIBHBSB', 'BBBMBBB', '.BVBHB.']],
-    ['Obsidian Vault', ['OOSGSOO', 'OBVIBMO', 'BB...BB', '.MOHOV.', '..BSB..']],
-    ['Goozle’s Gullet', ['SBBOBBS', 'BOMBMOB', '.BIVIB.', 'OBSBSBO', '..GHG..']],
-    ['Frostfall Foundry', ['IOOBOOI', 'OMOGOHO', '.BVBVB.', 'BBOSOBB', '..IBI..']],
-    ['Magmunch’s Hoard', ['GOVHVOG', 'OBOMOBO', 'SIBOBIS', '.OGVGO.', '..MHM..']],
+    ['Cinder Gate', ['BBBOBBB', '.BBBBB.', 'BB...BB', '..BBB..']],
+    ['Ember Stair', ['BBB....', 'BBBB...', '.BBBBB.', '..BBBBB', '...BBBB']],
+    ['Cinder Crown', ['B.BOB.B', 'BOBOBOB', '.BBBBB.', '..BBB..']],
+    ['Furnace Teeth', ['OBOBOBO', 'BBBBBBB', 'B.B.B.B', '.BBBBB.']],
+    ['Basalt Banners', ['OOB.BOO', 'BOB.BOB', 'BBB.BBB', 'B.B.B.B']],
+    ['Obsidian Vault', ['OOBBBOO', 'OBOBOBO', 'BB...BB', '.BBOBB.', '..BBB..']],
+    ['Goozle’s Gullet', ['BBBOBBB', 'B.OBO.B', 'BB...BB', 'BBOBOBB', '..BBB..']],
+    ['Slick Stacks', ['BBO.OBB', 'BBO.OBB', '......B', 'BOBBBBO', '.BBBBB.']],
+    ['Sludge Run', ['BBBO...', '...OBBB', 'BBB.OOB', 'BOO.BBB', '.BBBBB.']],
+    ['Bogbone Bridge', ['OO...OO', 'BBOBOBB', '.BBBBB.', 'BOB.BOB', 'BB...BB']],
+    ['Frostbite Ring', ['..BOB..', '.OBBBO.', 'BO...OB', 'BO...OB', '.OBBBO.', '..BOB..']],
+    ['Frozen Cascade', ['OBB.OOB', '.OBBBBO', '..BBB..', 'OBBBB..', 'BOO.OBO']],
+    ['Glacier Teeth', ['BOBOBOB', 'OBOBOBO', 'BBB.BBB', '.BOBOB.', '...B...']],
+    ['Frostfall Foundry', ['OOBBBOO', 'OBBOBBO', '.BOBOB.', 'BBBOBBB', '.BBBBB.']],
+    ['Hydra’s Roost', ['BB.O.BB', 'BBOBOBB', '..BBB..', '.OOBBB.', '.BBOBO.', 'BO...OB']],
+    ['Violet Hourglass', ['OOBBBOO', '.OBOBO.', '..BBB..', '..BBB..', '.OBOBO.', 'OOBBBOO']],
+    ['Split Spires', ['B.O.O.B', 'BOB.BOB', 'OBO.OBO', 'BBB.BBB', '...O...', '..BBB..']],
+    ['Titan Forge', ['OBOBOBO', 'OBOBOBO', 'BBOOOBB', 'B.....B', '.BBBBB.']],
+    ['Phoenix Arch', ['..OOO..', '.OBBBO.', 'OOBBBOO', 'BO...OB', 'BBB.BBB', 'B.....B']],
+    ['Roaring Caldera', ['OBO.OBO', 'OBBOBBO', 'BBBOBBB', '.OOOOO.', '.B.B.B.', '..BBB..']],
+    ['Magma Labyrinth', ['OOOBBOO', 'B.BOB.B', 'OBOBOBO', 'B.BOB.B', 'BBBBBBB', 'O.....O']],
+    ['Ember Citadel', ['O.OBO.O', 'OBBOBBO', 'OBOBOBO', '.OBOBO.', 'BOBBBOB', '..BBB..']],
+    ['Dragon’s Crown', ['OBOBOBO', 'BOBOBOB', '.OBOBO.', 'BOOOOOB', 'B.BBB.B', '..BBB..']],
+    ['Magmunch’s Hoard', ['OOOBOOO', 'OBBOBBO', 'OBOBOBO', '.BOOOB.', 'OBBBBBO', '..BOB..']],
   ];
   const powers = {
     S: { name: 'Goozle Slime', badge: 'Slime', color: '#bbec71', icon: '●', tile: 0, seconds: 12, rule: 'Makes the paddle sticky for 12 seconds. A stuck ball waits for your next tap or click.' },
@@ -32,7 +51,9 @@
     const expiry = new Map();
     const listeners = new AbortController();
     const scope = { signal: listeners.signal };
-    let bricks, balls, remaining;
+    let layout, bricks, balls, remaining;
+    let powerBag = [];
+    let entryScore = 0;
     let level = 0;
     let lives = 3;
     let score = 0;
@@ -82,7 +103,8 @@
       entry.append(chip, text);
       tips.append(entry);
     }
-    guide.append(element('summary', '', 'Six brick powers'), tips);
+    const guideTitle = element('summary', '', 'Brick powers');
+    guide.append(guideTitle, tips);
     field.append(canvas, track, legend, effects, guide);
     context.body.append(field);
 
@@ -136,7 +158,7 @@
     window.addEventListener('keyup', event => held.delete(event.key), scope);
     window.addEventListener('blur', pause, scope);
     guide.addEventListener('toggle', () => { if (guide.open) pause(); });
-    build();
+    openChamber();
     report();
     return () => {
       cancelAnimationFrame(frame);
@@ -153,10 +175,21 @@
       if (document.pointerLockElement === canvas) document.exitPointerLock();
     }
 
-    function build() {
-      bricks = chambers[level][1].flatMap((row, y) => Array.from(row).flatMap((kind, x) => kind === '.' ? [] : [{
-        x: 13 + x * 65, y: 23 + y * 32, w: 61, h: 28, kind, hp: kind === 'O' ? 2 : 1, row: y,
+    function openChamber() {
+      entryScore = score;
+      if (!powerBag.length) powerBag = shuffle(Object.keys(powers));
+      const pair = powerBag.splice(0, 2);
+      layout = chambers[level][1].flatMap((row, y) => Array.from(row).flatMap((kind, x) => kind === '.' ? [] : [{
+        x: 13 + x * 65, y: 23 + y * 32, w: 61, h: 28, kind, row: y,
       }]));
+      const ordinaryBricks = shuffle(layout.filter(brick => brick.kind === 'B'));
+      ordinaryBricks.slice(0, 4 + Math.floor(level / 8)).forEach((brick, index) => { brick.kind = pair[index % pair.length]; });
+      guideTitle.textContent = `Brick powers · ${pair.map(kind => powers[kind].badge).join(' + ')}`;
+      build();
+    }
+
+    function build() {
+      bricks = layout.map(brick => ({ ...brick, hp: brick.kind === 'O' ? 2 : 1 }));
       remaining = bricks.length;
       particles.length = 0;
       resetServe();
@@ -168,7 +201,7 @@
       expiry.clear();
       drops.length = shots.length = 0;
       paddle.width = homeWidth;
-      balls = [{ x: paddle.x, y: paddle.y - radius, dx: level % 2 ? -128 : 122, dy: -272 - level * 17, docked: true }];
+      balls = [{ x: paddle.x, y: paddle.y - radius, dx: level % 2 ? -128 : 122, dy: -272 - level * 4.5, docked: true }];
       updateEffects();
       updateControls();
       draw();
@@ -210,12 +243,13 @@
 
     function updateControls() {
       const stuck = mode === 'running' && balls.some(ball => ball.docked);
-      const action = mode === 'paused' ? 'resume' : mode === 'ready' || stuck ? 'launch' : 'pause';
-      const label = stuck ? 'Release stuck fireball' : { resume: 'Resume', launch: 'Launch fireball', pause: 'Pause' }[action];
+      const action = mode === 'retry' ? 'retry' : mode === 'paused' ? 'resume' : mode === 'ready' || stuck ? 'launch' : 'pause';
+      const label = stuck ? 'Release stuck fireball' : { retry: 'Retry this chamber', resume: 'Resume', launch: 'Launch fireball', pause: 'Pause' }[action];
       start.dataset.action = action;
+      symbol.textContent = action === 'retry' ? '↻' : '';
       start.setAttribute('aria-label', label);
       start.title = label;
-      legend.textContent = mode === 'ended' ? '' : locked
+      legend.textContent = mode === 'ended' ? '' : mode === 'retry' ? 'Tap to retry this chamber' : locked
         ? `${stuck ? 'Click to release · ' : ''}Esc or right-click to unlock`
         : stuck ? 'Ball stuck · Tap or click to release' : `Drag to steer · Tap to ${action}`;
     }
@@ -248,6 +282,12 @@
 
     function launch() {
       if (mode === 'ended') return;
+      if (mode === 'retry') {
+        lives = 3;
+        score = entryScore;
+        mode = 'ready';
+        build();
+      }
       balls.forEach(ball => { ball.docked = false; });
       if (mode !== 'running') {
         mode = 'running';
@@ -414,29 +454,39 @@
     }
 
     function clearChamber() {
-      if (level + 1 === chambers.length) { finish(true); return; }
+      if (level + 1 === chambers.length) { finish(); return; }
       level++;
+      lives = Math.max(3, lives);
       mode = 'ready';
-      build();
+      openChamber();
       report('Chamber cleared! Launch for the next gate.');
     }
 
     function loseLife() {
       lives--;
-      if (!lives) { finish(false); return; }
+      if (!lives) {
+        mode = 'retry';
+        expiry.clear();
+        drops.length = shots.length = 0;
+        updateEffects();
+        unlockMouse();
+        updateControls();
+        report('Out of fireballs.');
+        return;
+      }
       mode = 'ready';
       resetServe();
       report('Fireball lost.');
     }
 
-    function finish(won) {
+    function finish() {
       mode = 'ended';
       expiry.clear();
       start.disabled = true;
       updateEffects();
       updateControls();
       unlockMouse();
-      context.status(won ? `Magmunch’s hoard is clear! Score ${score}.` : `Out of fireballs. Score ${score}.`, won);
+      context.status(`Magmunch’s hoard is clear! Score ${score}.`, true);
     }
 
     function emit(x, y, color, count, trail = false) {
