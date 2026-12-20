@@ -55,7 +55,7 @@ window.GimpyDeck = (() => {
     if (hidden) return face;
     front(face, {
       faction: suit.faction,
-      illustration: royal ? `assets/cards/${suit.id}-${ranks[rank].toLowerCase()}.webp?v=2` : undefined,
+      illustration: royal ? `assets/cards/${suit.id}-${ranks[rank].toLowerCase()}.webp?v=3` : undefined,
       title: royal,
     });
     face.title = accessibleName;
