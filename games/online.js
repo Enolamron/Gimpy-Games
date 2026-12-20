@@ -249,16 +249,21 @@ window.GimpyOnline = (() => {
         if (error.name !== 'AbortError') status.textContent = 'Sharing didn’t open. You can copy the link instead.';
       }
     }, { className: 'control primary' }));
-    actions.append(button('Copy link', async () => {
+    async function copyInvite(forMessenger = false) {
       try {
         await navigator.clipboard.writeText(invite.href);
-        status.textContent = 'Invite link copied.';
+        status.textContent = forMessenger ? 'Invite copied. Choose a chat in Messenger and paste the link.' : 'Invite link copied.';
       } catch {
         input.focus();
         input.select();
-        status.textContent = 'The invite link is selected. Copy it to share.';
+        status.textContent = forMessenger ? 'Copy the selected invite, then paste it into a Messenger chat.' : 'The invite link is selected. Copy it to share.';
       }
-    }, { className: navigator.share ? 'control' : 'control primary' }));
+    }
+    const messenger = link('Messenger', 'https://www.facebook.com/messages/');
+    messenger.target = '_blank';
+    messenger.rel = 'noopener noreferrer';
+    messenger.addEventListener('click', () => copyInvite(true));
+    actions.append(messenger, button('Copy link', () => copyInvite(), { className: navigator.share ? 'control' : 'control primary' }));
     content.replaceChildren(element('h2', '', 'Waiting for your friend'), intro, input, actions);
   }
 
