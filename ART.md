@@ -2,6 +2,12 @@
 
 The built-in ImageGen tool created the illustrations from your Gimpy Monsters, Gimpy Animals, and Gimpy Realms playable races concept sheets. The artwork is bundled as WebP files for offline play.
 
+## Gimpy Coin
+
+The built-in ImageGen tool created the [Gimpy Coin](assets/pieces/gimpy-coin.webp) for Cindergut’s Twenty-One.
+
+> Create a single game UI inventory icon for Gimpy Games, a transparent PNG of a Gimpy Coin. One round richly textured fantasy gold coin, almost face-on with a slight three-quarter tilt enough to show the thick ridged edge. Emboss the front with a simple high-relief grinning Gimpy goblin mascot face, huge round goggles pushed to his brow, pointed ears and one crooked tooth. Raise a crisp brass border with small ornamental flourishes and a narrow dark bronze inner ring. Deep warm tarnish in the lines, punchy amber highlights, broad clean silhouette, tactile sculpted 3D fantasy tavern prop render that remains clear when shrunk to a 26px phone icon. The coin is upright in the center and fills 85 percent of the square without touching any edge. Only the coin, no text, no lettering, no duplicate coin, no cast shadow outside the perimeter. Genuinely transparent background.
+
 ## Goozle’s Slimeworks
 
 The built-in ImageGen tool created the [Goozle cover](assets/covers/slimeworks.webp) and [20 chamber backdrops](assets/slimeworks/) using the approved phone concept as a visual reference. The cover also references the original Goozle portrait. The pipe renderer draws the bronze pieces and active slime lanes so the connectors align with the tile grid.

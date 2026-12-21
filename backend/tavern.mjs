@@ -1,6 +1,8 @@
 import '../games/match-rules.js';
+import '../games/blackjack-rules.js';
 
 const rules = globalThis.GimpyMatchRules;
+const blackjack = globalThis.GimpyBlackjack;
 const day = 86_400_000;
 const week = 7 * day;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -19,6 +21,15 @@ function weekOf(now) {
   return Math.floor((now - monday) / week) * week + monday;
 }
 
+function nicknameOf(value) {
+  const name = typeof value === 'string' ? value.normalize('NFKC').trim().replace(/\s+/gu, ' ') : '';
+  return /^[\p{L}\p{N} _'-]{1,20}$/u.test(name) ? name : '';
+}
+
+function nicknameError() {
+  return error('Use 1–20 letters, numbers, spaces, apostrophes, hyphens or underscores.', 400);
+}
+
 export function createApi(sql, clock = Date.now) {
   sql.exec(`CREATE TABLE IF NOT EXISTS rooms (
     id TEXT PRIMARY KEY, game TEXT NOT NULL, host TEXT NOT NULL, guest TEXT, match TEXT NOT NULL,
@@ -31,6 +42,12 @@ export function createApi(sql, clock = Date.now) {
     score INTEGER NOT NULL, earned INTEGER NOT NULL, PRIMARY KEY (game, week, player)
   )`);
   sql.exec('CREATE INDEX IF NOT EXISTS score_week ON scores (game, week, score DESC, earned)');
+  sql.exec(`CREATE TABLE IF NOT EXISTS blackjack_wallets (
+    player TEXT PRIMARY KEY, wallet TEXT NOT NULL, nickname TEXT NOT NULL,
+    peak INTEGER NOT NULL, hands INTEGER NOT NULL
+  )`);
+  sql.exec("CREATE INDEX IF NOT EXISTS blackjack_peaks ON blackjack_wallets (peak DESC, player) WHERE nickname <> '' AND hands > 0");
+  sql.exec("CREATE INDEX IF NOT EXISTS blackjack_hands ON blackjack_wallets (hands DESC, player) WHERE nickname <> '' AND hands > 0");
 
   const one = (statement, ...bindings) => Array.from(sql.exec(statement, ...bindings))[0];
 
@@ -78,11 +95,38 @@ export function createApi(sql, clock = Date.now) {
 
     if (resource === 'games' && !id && request.method === 'GET') return json({ games: Object.keys(rules.games) });
 
+    if (resource === 'blackjack' && id === 'scores' && !action && request.method === 'GET') {
+      const metric = url.searchParams.get('metric') === 'hands' ? 'hands' : 'peak';
+      const rows = Array.from(sql.exec(`SELECT player, nickname, ${metric} AS score FROM blackjack_wallets
+        WHERE nickname <> '' AND hands > 0 ORDER BY ${metric} DESC, player LIMIT 25`));
+      return json({ entries: rows.map(row => ({ name: row.nickname, score: row.score, yours: row.player === player })) });
+    }
+
+    if (resource === 'blackjack' && !id) {
+      if (!player) return error('This browser has no player session.', 401);
+      const row = one('SELECT wallet FROM blackjack_wallets WHERE player = ?', player);
+      const wallet = row ? JSON.parse(row.wallet) : blackjack.start();
+      if (request.method === 'GET') return json(blackjack.view(wallet));
+      if (!Number.isInteger(body.version)) return error('That table action is invalid.', 400);
+      if (body.version !== wallet.version) return json({ ...blackjack.view(wallet), stale: true });
+      if (body.type === 'nickname') {
+        const nickname = nicknameOf(body.nickname);
+        if (!nickname) return nicknameError();
+        wallet.nickname = nickname;
+        wallet.version++;
+      } else if (!blackjack.move(wallet, body)) return error('That move is unavailable.', 409);
+      sql.exec(`INSERT INTO blackjack_wallets (player, wallet, nickname, peak, hands) VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT (player) DO UPDATE SET wallet = excluded.wallet, nickname = excluded.nickname,
+        peak = excluded.peak, hands = excluded.hands`,
+      player, JSON.stringify(wallet), wallet.nickname, wallet.bestPeak, wallet.bestHands);
+      return json(blackjack.view(wallet));
+    }
+
     if (resource === 'scores' && Object.hasOwn(scoreLimits, id) && !action) {
       const period = url.searchParams.get('period') === 'all' ? 'all' : 'week';
       if (request.method === 'GET') return json(scores(id, period, now, player));
-      const nickname = typeof body.nickname === 'string' ? body.nickname.normalize('NFKC').trim().replace(/\s+/gu, ' ') : '';
-      if (!/^[\p{L}\p{N} _'-]{1,20}$/u.test(nickname)) return error('Use 1–20 letters, numbers, spaces, apostrophes, hyphens or underscores.', 400);
+      const nickname = nicknameOf(body.nickname);
+      if (!nickname) return nicknameError();
       if (!Number.isInteger(body.score) || body.score < 0 || body.score > scoreLimits[id]) return error('That score is outside the game’s range.', 400);
       const currentWeek = weekOf(now);
       const saved = one('SELECT score FROM scores WHERE game = ? AND week = ? AND player = ?', id, currentWeek, player);

@@ -49,7 +49,7 @@
 }
 .online-field { display: grid; gap: 4px; color: #ead3e6; font-weight: 700; }
 .score-submit { margin: 7px auto 0; width: min(100%, 460px); }
-.score-games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.score-games { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .score-games button {
   min-height: 68px;
   padding-inline: 9px;

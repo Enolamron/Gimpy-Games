@@ -87,6 +87,38 @@ select.control option { background: #362341; color: #fff2dc; }
 .blackjack-table .hand-cards { gap: var(--card-gap); }
 .blackjack-controls { width: min(100%, 420px); }
 .blackjack-controls .control { flex: 1 1 0; white-space: nowrap; font-size: 1rem; }
+.blackjack-wallet, .blackjack-wager, .blackjack-footer { width: min(100%, 630px); }
+.blackjack-wallet {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px;
+  padding: 5px 9px; border: 1px solid #a97156; border-radius: 10px;
+  background: radial-gradient(ellipse at 15% 0, #5d3633, #2e2032 73%);
+  box-shadow: inset 0 0 0 2px #f9b66416;
+}
+.blackjack-amount { display: grid; grid-template-columns: 32px auto; column-gap: 6px; align-items: center; color: #ffe1a3; }
+.gimpy-coin { grid-row: span 2; width: 32px; filter: drop-shadow(0 2px 2px #201016); }
+.blackjack-balance { font: 800 clamp(1.22rem, 5.5vw, 1.72rem)/1 Georgia, serif; font-variant-numeric: tabular-nums; }
+.blackjack-amount span { font-size: .68rem; font-weight: 800; }
+.blackjack-records { display: flex; gap: clamp(7px, 3vw, 19px); text-align: right; }
+.blackjack-records span { display: grid; font-size: .68rem; color: #ead0d9; }
+.blackjack-records strong { font-size: .94rem; color: #fff0d9; font-variant-numeric: tabular-nums; }
+.blackjack-wager { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: stretch; }
+.blackjack-wager-label { grid-column: 1 / -1; margin: 0; font-size: .83rem; font-weight: 750; color: #ead0d9; }
+.blackjack-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.blackjack-chips .control { min-width: 0; padding: 0; min-height: 44px; font-weight: 800; }
+.blackjack-chips [aria-pressed='true'] { border-color: #ffc36c; color: #ffdf9c; box-shadow: inset 0 0 0 1px #ffc36c; background: #633e32; }
+.blackjack-wager > .control { padding-inline: clamp(6px, 2.1vw, 13px); white-space: nowrap; font-size: .89rem; }
+.blackjack-controls.game-controls { display: flex; flex-wrap: wrap; gap: 5px; }
+.blackjack-stake { flex: 0 0 100%; margin: 0; text-align: center; color: #f7d6a4; font-size: .8rem; }
+.blackjack-footer { display: grid; gap: 5px; font-size: .8rem; }
+.blackjack-footer p { margin: 0; color: #e3cbdd; }
+.blackjack-links { display: flex; flex-wrap: wrap; gap: 4px; }
+.blackjack-links .control { min-height: 40px; }
+.blackjack-signup { border: 1px solid #79556b; border-radius: 7px; padding: 0 8px; }
+.blackjack-signup summary { cursor: pointer; min-height: 40px; align-content: center; font-weight: 750; color: #ffdb9c; }
+.blackjack-name { display: flex; flex-wrap: wrap; gap: 5px; align-items: end; padding: 0 0 7px; }
+.blackjack-name label { flex: 1 1 140px; min-width: 0; }
+.blackjack-name input { width: 100%; font-size: 16px; }
+.blackjack-wager[hidden], .blackjack-controls.game-controls[hidden], .blackjack-footer [hidden] { display: none; }
 .playing-card { overflow: hidden; isolation: isolate; background: #fae5ba; border: 1px solid #a78360; color: #352426; width: clamp(46px, 13vw, 76px); }
 .blackjack-table .playing-card { width: max(58px, min(var(--card-width), calc((100% - (var(--hand-count) - 1) * var(--card-gap)) / var(--hand-count)))); container-type: inline-size; cursor: default; }
 .playing-card.card-back, .memory-card, .wild-draw { background: #492f53 url('../assets/gimpy-card-back.webp') center / 100% 100% no-repeat; border: 1px solid #ca9a58; }

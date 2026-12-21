@@ -7,6 +7,7 @@ window.GimpyOnline = (() => {
   const local = ['localhost', '127.0.0.1'].includes(siteHost);
   const endpoint = local ? 'http://127.0.0.1:8787' : location.protocol === 'https:' ? window.GimpyOnlineEndpoint : '';
   const scoreGames = ['bricks', 'dice'];
+  const practiceKey = 'gimpy.blackjack.practice';
   const roomIdPattern = /^[0-9a-f-]{36}$/;
   const playerKey = 'gimpy.online.player';
   const nicknameKey = 'gimpy.online.nickname';
@@ -49,6 +50,39 @@ window.GimpyOnline = (() => {
     if (!response.ok) throw Object.assign(new Error(result.error || unavailable), { status: response.status });
     return result;
   }
+
+  function practiceWallet() {
+    const raw = saved(practiceKey);
+    try {
+      const wallet = JSON.parse(raw);
+      if (Number.isInteger(wallet?.version) && Number.isInteger(wallet?.balance)) return wallet;
+    } catch {}
+    return GimpyBlackjack.start();
+  }
+
+  const blackjack = {
+    available: Boolean(endpoint),
+    nickname: () => saved(nicknameKey) ?? '',
+    async load(practice, signal) {
+      return practice ? GimpyBlackjack.view(practiceWallet()) : request('blackjack', { signal });
+    },
+    async move(practice, data, signal) {
+      if (!practice) {
+        const wallet = await request('blackjack', { data, signal });
+        if (data.type === 'nickname' && !wallet.stale) save(nicknameKey, wallet.nickname);
+        return wallet;
+      }
+      const update = () => {
+        const wallet = practiceWallet();
+        if (data.version !== wallet.version) return { ...GimpyBlackjack.view(wallet), stale: true };
+        if (!GimpyBlackjack.move(wallet, data)) throw Object.assign(new Error('That move is unavailable.'), { status: 409 });
+        try { localStorage.setItem(practiceKey, JSON.stringify(wallet)); }
+        catch { throw new Error('This browser could not save the practice purse. Allow site storage and try again.'); }
+        return GimpyBlackjack.view(wallet);
+      };
+      return navigator.locks ? navigator.locks.request(practiceKey, { signal }, update) : update();
+    },
+  };
 
   function link(text, hash, className = 'control') {
     const node = element('a', className, text);
@@ -326,30 +360,40 @@ window.GimpyOnline = (() => {
   function leaderboard(root, catalog, best) {
     const lifetime = new AbortController();
     let query;
-    let game = scoreGames.includes(location.hash.split('/')[1]) ? location.hash.split('/')[1] : scoreGames[0];
-    let period = endpoint ? 'week' : 'device';
+    const gamesWithScores = [...scoreGames, 'blackjack'];
+    const gameFromHash = location.hash.split('/')[1];
+    let game = gamesWithScores.includes(gameFromHash) ? gameFromHash : scoreGames[0];
+    const defaultPeriod = () => endpoint ? (game === 'blackjack' ? 'peak' : 'week') : 'device';
+    let period = defaultPeriod();
     const page = element('section', 'online-page score-page');
     page.style.setProperty('--accent', '#f4c183');
     const heading = element('header', 'online-hero');
     heading.style.setProperty('--online-cover', cover('assets/covers/dice.webp'));
-    heading.append(element('h1', '', 'Tavern Leaderboard'), element('p', 'online-copy', 'Post your score after a game and see how you place.'));
+    heading.append(element('h1', '', 'Tavern Leaderboard'));
     const panel = element('section', 'online-panel');
     const games = element('div', 'score-games');
     const modes = element('div', 'score-modes');
     const list = element('div', 'score-results');
     const status = statusLine();
-    for (const id of scoreGames) {
+    for (const id of gamesWithScores) {
       const item = catalog.find(entry => entry.id === id);
-      const tab = button(id === 'bricks' ? 'Lava Smash' : 'Bone Roll', () => { game = id; update(); });
+      const tab = button({ bricks: 'Lava Smash', dice: 'Bone Roll', blackjack: 'Blackjack' }[id], () => {
+        if (game === id) return;
+        game = id;
+        period = defaultPeriod();
+        update();
+      });
       tab.dataset.game = id;
       tab.style.setProperty('--score-cover', cover(item.cover));
       games.append(tab);
     }
-    for (const [id, text] of [['week', 'This week'], ['all', 'All time'], ['device', 'On this device']]) {
-      const tab = button(text, () => { period = id; update(); });
+    const makeModes = entries => entries.map(([id, label]) => {
+      const tab = button(label, () => { period = id; update(); });
       tab.dataset.period = id;
-      modes.append(tab);
-    }
+      return tab;
+    });
+    const scoreModes = makeModes([['week', 'This week'], ['all', 'All time'], ['device', 'On this device']]);
+    const coinModes = makeModes([['peak', 'Peak coins'], ['hands', 'Longest run'], ['device', 'Practice records']]);
     panel.append(games, modes, list, status);
     page.append(heading, panel);
     root.append(page);
@@ -359,29 +403,38 @@ window.GimpyOnline = (() => {
       query = new AbortController();
       const { signal } = query;
       for (const tab of games.children) tab.setAttribute('aria-pressed', tab.dataset.game === game);
+      const coins = game === 'blackjack';
+      const tabs = coins ? coinModes : scoreModes;
+      if (modes.firstChild !== tabs[0]) modes.replaceChildren(...tabs);
       for (const tab of modes.children) tab.setAttribute('aria-pressed', tab.dataset.period === period);
       list.replaceChildren();
       status.textContent = '';
       const play = link('Play game', `#game/${game}`, 'control primary');
       if (period === 'device') {
-        list.append(element('h2', '', 'Your personal best'), element('p', 'score-number', Number.isFinite(best[game]) ? String(best[game]) : 'No score yet'), play);
+        const wallet = coins && practiceWallet();
+        const record = coins ? (wallet.bestHands ? `${wallet.bestPeak.toLocaleString()} peak coins · ${wallet.bestHands.toLocaleString()} hands` : 'No hands played yet')
+          : (Number.isFinite(best[game]) ? String(best[game]) : 'No score yet');
+        list.append(element('h2', '', coins ? 'Your offline practice records' : 'Your personal best'), element('p', 'score-number', record), play);
         return;
       }
       status.textContent = 'Loading scores…';
       try {
-        const { entries } = await request(`scores/${game}?period=${period}`, { signal, identified: Boolean(saved(playerKey) || player) });
+        const path = coins ? `blackjack/scores?metric=${period}` : `scores/${game}?period=${period}`;
+        const { entries } = await request(path, { signal, identified: Boolean(saved(playerKey) || player) });
         if (signal.aborted || lifetime.signal.aborted) return;
         status.textContent = '';
         if (entries.length) {
           const rows = element('ol', 'score-entries');
           entries.forEach(({ name, score, yours }, index) => {
             const row = element('li', yours ? 'your-score' : '');
+            const unit = coins ? (period === 'peak' ? ' coins' : score === 1 ? ' hand' : ' hands') : '';
             row.append(element('span', 'score-place', String(index + 1)), element('span', 'score-name', yours ? `${name} (you)` : name),
-              element('strong', 'score-points', score.toLocaleString()));
+              element('strong', 'score-points', score.toLocaleString() + unit));
             rows.append(row);
           });
-          list.append(rows, element('p', 'online-copy score-note', 'Community scores submitted by players.'));
-        } else list.append(element('h2', '', 'No scores yet'), element('p', 'online-copy', 'Finish a game and post the first score.'), play);
+          const note = coins ? 'Each record comes from a single 100-coin run.' : 'Community scores submitted by players.';
+          list.append(rows, element('p', 'online-copy score-note', note));
+        } else list.append(element('h2', '', 'No scores yet'), element('p', 'online-copy', coins ? 'Play a ranked hand and save a nickname to appear here.' : 'Finish a game and post the first score.'), play);
       } catch (error) {
         if (signal.aborted || lifetime.signal.aborted) return;
         status.textContent = error.message;
@@ -429,5 +482,5 @@ window.GimpyOnline = (() => {
     };
   }
 
-  return { roomPage, leaderboard, scoreForm, scoreGames, canPlay: game => Object.hasOwn(rules.games, game) };
+  return { roomPage, leaderboard, scoreForm, scoreGames, blackjack, canPlay: game => Object.hasOwn(rules.games, game) };
 })();

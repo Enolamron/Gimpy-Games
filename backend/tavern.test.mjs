@@ -19,6 +19,75 @@ function fixture() {
   return { call, advance: days => { now += days * 86_400_000; }, advanceMs: ms => { now += ms; } };
 }
 
+test('blackjack settles wins, pushes, losses and refills without resetting records', () => {
+  const rules = globalThis.GimpyBlackjack;
+  const wallet = rules.start();
+  const shoe = (...ranks) => () => ranks.reverse().map(rank => ({ suit: 0, rank }));
+  assert.deepEqual(rules.wagers(100), [1, 5, 10, 25]);
+  assert.deepEqual(rules.wagers(6), [1]);
+  assert.equal(rules.move(wallet, { type: 'deal', bet: 100 }), false);
+  assert.equal(rules.move(wallet, { type: 'refill' }), false);
+
+  assert.ok(rules.move(wallet, { type: 'deal', bet: 25 }, shoe(1, 13, 10, 8)));
+  assert.equal(wallet.hand.result, 'blackjack');
+  assert.equal(wallet.balance, 150);
+  assert.ok(rules.move(wallet, { type: 'deal', bet: 25 }, shoe(10, 8, 9, 9)));
+  assert.equal(wallet.balance, 125);
+  assert.equal(rules.view(wallet).hand.dealer[1], null);
+  assert.equal(Object.hasOwn(rules.view(wallet).hand, 'deck'), false);
+  assert.ok(rules.move(wallet, { type: 'stand' }));
+  assert.equal(wallet.balance, 150);
+  assert.ok(rules.move(wallet, { type: 'deal', bet: 25 }, shoe(1, 7, 10, 6, 10)));
+  assert.ok(rules.move(wallet, { type: 'stand' }));
+  assert.equal(wallet.balance, 175);
+  assert.equal(wallet.hand.result, 'win');
+  assert.equal(rules.total([{ rank: 1 }, { rank: 6 }, { rank: 8 }]), 15);
+
+  while (wallet.balance > 0) {
+    const bet = rules.wagers(wallet.balance).at(-1);
+    assert.ok(rules.move(wallet, { type: 'deal', bet }, shoe(12, 6, 8, 10, 10)));
+    assert.ok(rules.move(wallet, { type: 'hit' }));
+    assert.equal(wallet.hand.result, 'loss');
+  }
+  const hands = wallet.hands;
+  assert.ok(rules.move(wallet, { type: 'refill' }));
+  assert.deepEqual([wallet.run, wallet.balance, wallet.peak, wallet.hands], [2, 100, 100, 0]);
+  assert.deepEqual([wallet.bestPeak, wallet.bestHands], [175, hands]);
+});
+
+test('ranked blackjack persists a week, rejects duplicate wagers and posts verified records', async () => {
+  const { call, advance } = fixture();
+  const player = crypto.randomUUID();
+  const outsider = crypto.randomUUID();
+  assert.equal((await call('blackjack')).status, 401);
+  assert.equal((await call('blackjack', player)).balance, 100);
+  const deal = { type: 'deal', bet: 25, version: 0, balance: 1_000_000 };
+  const replies = await Promise.all([call('blackjack', player, deal), call('blackjack', player, deal)]);
+  assert.equal(replies.filter(reply => reply.stale).length, 1);
+  let [wallet] = replies;
+  assert.equal(wallet.version, 1);
+  assert.ok(wallet.balance <= 150);
+  const { stale, ...initial } = wallet;
+  advance(7);
+  assert.deepEqual(await call('blackjack', player), initial);
+  assert.equal((await call('blackjack', outsider)).balance, 100);
+  assert.equal((await call('blackjack', outsider)).hand, null);
+  if (!wallet.hand.result) {
+    assert.equal(wallet.hand.dealer[1], null);
+    assert.ok(!Object.hasOwn(wallet.hand, 'deck'));
+    wallet = await call('blackjack', player, { type: 'stand', version: wallet.version });
+  }
+  assert.equal(wallet.hands, 1);
+  assert.deepEqual((await call('blackjack/scores')).entries, []);
+  const named = await call('blackjack', player, { type: 'nickname', nickname: '  Tavern Goblin ', version: wallet.version });
+  assert.equal(named.balance, wallet.balance);
+  assert.deepEqual((await call('blackjack/scores?metric=peak', player)).entries,
+    [{ name: 'Tavern Goblin', score: wallet.bestPeak, yours: true }]);
+  assert.deepEqual((await call('blackjack/scores?metric=hands')).entries,
+    [{ name: 'Tavern Goblin', score: 1, yours: false }]);
+  assert.equal((await call('blackjack', player, { type: 'refill', version: named.version })).status, 409);
+});
+
 test('an invite is read-only, joining is explicit, and only two players can move', async () => {
   const { call, advance } = fixture();
   const host = crypto.randomUUID();

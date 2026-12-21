@@ -4,7 +4,7 @@ Twenty-one browser games set in Gimpy Realms. Meet the creatures on the game cov
 
 ## Play
 
-Extract the ZIP and open `index.html` in a browser. Keep `assets` and `games` alongside it. Favorites, recent games, and supported high scores are saved in that browser. Each game opens with a fresh round.
+Extract the ZIP and open `index.html` in a browser. Keep `assets` and `games` alongside it. Favorites, recent games, and supported high scores are saved in that browser. Blackjack and Goozle’s Slimeworks can resume an unfinished round.
 
 On a phone, open a hosted copy in your browser. The bottom bar takes you to games, favorites, recent games, and scores. Four in a Row and Tic-Tac-Toe also offer a computer opponent. Checkers and Reversi use same-screen play.
 
@@ -23,6 +23,8 @@ All 21 games have a **Multiplayer** option. Create a room and use **Messenger**,
 Both players tap **Ready** before a challenge starts. A challenge’s clock continues while a player is away. Reopening the room preserves posted points and the clock. The playable board starts again from the same setup if the page was closed or refreshed.
 
 **Magmunch’s Lava Smash** and **Bonkbone’s Bone Roll** offer **Post score** after a run. Pick a nickname to submit your score to the weekly and all-time leaderboards. The weekly board starts on Monday in UTC. Each player’s highest score for the selected period appears once. These are community-submitted scores. **On this device** shows the browser’s personal best, including scores from offline play.
+
+In solo **Cindergut’s Twenty-One**, each run starts with 100 virtual Gimpy Coins. Pick a wager of 1, 5, 10, or 25 coins, up to a quarter of your purse with a one-coin minimum. A regular win earns the wager, a natural blackjack earns double, and a tie returns the wager. At zero coins you can claim a fresh purse. The server saves your ranked purse, unfinished hand, and records for the same browser profile. Save a nickname to appear on **Peak coins** and **Longest run**, each based on your best single run. Offline practice has its own browser-saved purse.
 
 ### Run locally
 

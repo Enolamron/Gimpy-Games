@@ -80,6 +80,7 @@ window.GimpyRules = {
   blackjack: {
     goal: 'Finish with a higher total than Cindergut, the dealer, without going over 21.',
     steps: [
+      ['Choose a wager in solo play.', 'Your first purse holds 100 Gimpy Coins. Pick an available coin amount and tap Deal. Only the displayed wager is at risk.'],
       ['Read your card total.', 'Number cards count as printed. Jacks, Queens, and Kings are worth 10. An Ace counts as 11 when it fits, or 1 if 11 would take you over 21.'],
       ['Choose Hit or Stand.', 'Hit draws another card. Stand ends your turn at your current total. Going past 21 is a bust and loses the hand.'],
       ['See the dealer’s hand.', 'When you stand, Cindergut reveals the hidden card and draws until the total is at least 17. You win if Cindergut busts or your total is higher. Equal totals are a push, meaning a tie.'],
@@ -89,7 +90,7 @@ window.GimpyRules = {
       rows: [['Start', ['A', '6']], ['After Hit', ['A', '6', '8']]],
       caption: 'Ace + 6 is 17. Drawing an 8 makes the Ace count as 1, so the new total is 15.',
     },
-    notes: ['An Ace and a 10-point card on the first deal give you blackjack. Tap Deal again after the hand ends.'],
+    notes: ['A regular win earns the size of your wager. An Ace and a 10-point card on your first two cards earn double your wager if the dealer does not also have blackjack. A push returns your wager.', 'Your purse and unfinished hand stay saved for this browser between visits. At zero coins you can start a free 100-coin run. Save a nickname to post your highest balance and longest ranked run automatically.', 'Multiplayer compares wins over five hands and uses no coins.'],
   },
   memory: {
     goal: 'Match all eight pairs of critters in as few turns as you can.',

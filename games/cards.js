@@ -18,7 +18,196 @@
     return node;
   }
 
+  function showHand(row, cards, hideHoleCard = false) {
+    row.style.setProperty('--hand-count', cards.length || 2);
+    const nodes = cards.length ? cards.map((card, index) => {
+      const face = card ?? { rank: 1, suit: suits[0] };
+      return cardView(face, { hidden: !card || (hideHoleCard && index === 1) });
+    }) : [element('span', 'playing-card card-slot'), element('span', 'playing-card card-slot')];
+    row.replaceChildren(...nodes);
+  }
+
+  function coinTable(context) {
+    const online = GimpyOnline.blackjack;
+    const rules = GimpyBlackjack;
+    const format = value => value.toLocaleString();
+    const lifetime = new AbortController();
+    const { signal } = lifetime;
+    let practice = !online.available;
+    let wallet;
+    let busy = false;
+    let failed = false;
+    let bet = 5;
+
+    const till = element('div', 'blackjack-wallet');
+    const coin = element('img', 'gimpy-coin');
+    coin.src = 'assets/pieces/gimpy-coin.webp';
+    coin.alt = '';
+    const balance = element('strong', 'blackjack-balance');
+    const current = element('div', 'blackjack-amount');
+    current.append(coin, balance, element('span', '', 'Gimpy Coins'));
+    const records = element('div', 'blackjack-records');
+    const peak = element('strong');
+    const hands = element('strong');
+    const runPeak = element('span');
+    const runHands = element('span');
+    runPeak.append(peak, 'Run peak');
+    runHands.append(hands, 'Hands this run');
+    records.append(runPeak, runHands);
+    till.append(current, records);
+
+    const table = element('div', 'card-table blackjack-table');
+    const dealers = cardRow('Cindergut');
+    const players = cardRow('Your hand');
+    table.append(dealers.group, players.group);
+
+    const wager = element('div', 'blackjack-wager');
+    const wagerLabel = element('p', 'blackjack-wager-label', 'Pick a wager');
+    const chips = element('div', 'blackjack-chips');
+    chips.setAttribute('role', 'group');
+    chips.setAttribute('aria-label', 'Wager in Gimpy Coins');
+    const chipButtons = rules.chips.map(amount => {
+      const chip = button(String(amount), () => { bet = amount; render(false); }, { label: `${amount} coins`, pressed: false });
+      chips.append(chip);
+      return [amount, chip];
+    });
+    const deal = button('Deal', () => send({ type: 'deal', bet }), { className: 'control primary' });
+    wager.append(wagerLabel, chips, deal);
+    const hit = button('Hit', () => send({ type: 'hit' }), { className: 'control primary' });
+    const stand = button('Stand', () => send({ type: 'stand' }));
+    const play = element('div', 'blackjack-controls game-controls');
+    play.append(hit, stand);
+    const stake = element('p', 'blackjack-stake');
+    play.append(stake);
+    const refill = button('Start a fresh 100-coin run', () => send({ type: 'refill' }), { className: 'control primary' });
+    const retry = button('Reconnect to table', () => sync());
+
+    const footer = element('div', 'blackjack-footer');
+    const saveNote = element('p');
+    const bestRuns = element('p', 'blackjack-best-runs');
+    const links = element('div', 'blackjack-links');
+    const scores = element('a', 'control quiet', 'Coin leaderboard');
+    scores.href = '#scores/blackjack';
+    const switchMode = button('', () => {
+      practice = !practice;
+      wallet = null;
+      signUp.open = false;
+      sync();
+    }, { className: 'control quiet' });
+    links.append(scores, switchMode);
+    const signUp = element('details', 'blackjack-signup');
+    const summary = element('summary', '', 'Join the coin leaderboard');
+    const form = element('form', 'blackjack-name');
+    const label = element('label', 'online-field', 'Leaderboard nickname');
+    const name = element('input', 'online-input');
+    name.name = 'nickname';
+    name.autocomplete = 'nickname';
+    name.required = true;
+    name.maxLength = 20;
+    label.append(name);
+    const post = button('Save nickname', null, { className: 'control primary' });
+    post.type = 'submit';
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (await send({ type: 'nickname', nickname: name.value })) signUp.open = false;
+    });
+    form.append(label, post);
+    signUp.append(summary, form);
+    footer.append(bestRuns, saveNote, links, signUp);
+    context.body.append(till, table, wager, play, refill, retry, footer);
+    sync();
+    return () => lifetime.abort();
+
+    async function sync() {
+      busy = true;
+      failed = false;
+      context.status(practice ? 'Opening practice table…' : 'Opening your coin purse…');
+      render(false);
+      try {
+        wallet = await online.load(practice, signal);
+        if (signal.aborted) return;
+        name.value = wallet.nickname || online.nickname();
+      } catch (error) {
+        if (signal.aborted) return;
+        failed = true;
+        context.status(error.message);
+      }
+      busy = false;
+      render(!failed);
+    }
+
+    async function send(action) {
+      if (busy || failed || !wallet) return false;
+      busy = true;
+      let updated = false;
+      render(false);
+      try {
+        wallet = await online.move(practice, { ...action, version: wallet.version }, signal);
+        if (signal.aborted) return false;
+        if (wallet.stale) context.status('Your table changed in another tab. The latest hand is shown.');
+        else if (action.type === 'nickname') context.status('Nickname saved. Your records post after your first hand.');
+        updated = !wallet.stale;
+        return updated;
+      } catch (error) {
+        if (signal.aborted) return false;
+        failed = !error.status || error.status >= 500 || error.status === 409;
+        context.status(error.message);
+        return false;
+      } finally {
+        if (!signal.aborted) {
+          busy = false;
+          render(updated && action.type !== 'nickname');
+        }
+      }
+    }
+
+    function render(updateStatus) {
+      const hand = wallet?.hand;
+      const active = Boolean(hand && !hand.result);
+      const busted = wallet?.balance === 0 && !active;
+      const locked = busy || failed || !wallet;
+      const allowed = rules.wagers(wallet?.balance ?? 0);
+      if (!allowed.includes(bet) && allowed.length && !active) bet = allowed.at(-1);
+      balance.textContent = wallet ? format(wallet.balance) : '—';
+      peak.textContent = wallet ? format(wallet.peak) : '—';
+      hands.textContent = wallet ? format(wallet.hands) : '—';
+      dealers.title.textContent = hand?.result ? `Cindergut · ${rules.total(hand.dealer)}` : 'Cindergut';
+      players.title.textContent = hand ? `Your hand · ${rules.total(hand.player)}` : 'Your hand';
+      showHand(dealers.row, hand ? hand.dealer.map(card => card && ({ ...card, suit: suits[card.suit] })) : []);
+      showHand(players.row, hand ? hand.player.map(card => ({ ...card, suit: suits[card.suit] })) : []);
+      wager.hidden = active || busted || !wallet;
+      for (const [amount, chip] of chipButtons) {
+        chip.disabled = locked || !allowed.includes(amount);
+        chip.setAttribute('aria-pressed', amount === bet);
+      }
+      deal.textContent = `Deal · ${bet} ${bet === 1 ? 'coin' : 'coins'}`;
+      deal.disabled = locked || !allowed.includes(bet);
+      play.hidden = !active;
+      stake.textContent = active ? `${hand.bet} ${hand.bet === 1 ? 'coin' : 'coins'} on the table` : '';
+      hit.disabled = stand.disabled = refill.disabled = locked;
+      refill.hidden = !busted;
+      retry.hidden = !failed || busy;
+      switchMode.hidden = !online.available;
+      switchMode.disabled = busy;
+      switchMode.textContent = practice ? 'Play ranked' : 'Offline practice';
+      bestRuns.hidden = !wallet?.bestHands;
+      if (wallet?.bestHands) bestRuns.textContent = `Best runs · ${format(wallet.bestPeak)} peak coins · ${format(wallet.bestHands)} ${wallet.bestHands === 1 ? 'hand' : 'hands'}`;
+      saveNote.textContent = practice ? 'Practice purse · saved in this browser' : 'Ranked purse · saved for this browser';
+      signUp.hidden = practice || !wallet;
+      summary.textContent = wallet?.nickname ? `Playing as ${wallet.nickname}` : 'Join the coin leaderboard';
+      name.disabled = post.disabled = locked;
+      if (!updateStatus || !wallet) return;
+      if (active) context.status('Hit or stand?');
+      else if (hand) {
+        const change = hand.change > 0 ? ` +${hand.change} coins.` : hand.change < 0 ? ` −${Math.abs(hand.change)} coins.` : ' Wager returned.';
+        context.status(`${hand.message}${change}${busted ? ' Your purse is empty.' : ''}`, hand.change > 0);
+      } else context.status('Pick a wager to deal your first hand.');
+    }
+  }
+
   games.blackjack = context => {
+    if (!context.challenge) return coinTable(context);
+    const total = GimpyBlackjack.total;
     let player, dealer, deck, resolved;
     let won = 0;
     let lost = 0;
@@ -42,12 +231,6 @@
     const stats = element('p', 'theme-label');
     context.body.append(stats);
     deal();
-
-    function total(hand) {
-      let points = hand.reduce((sum, card) => sum + Math.min(card.rank, 10), 0);
-      if (points <= 11 && hand.some(card => card.rank === 1)) points += 10;
-      return points;
-    }
 
     function deal() {
       deck = shuffled(context.random);
@@ -96,10 +279,6 @@
       redeal.disabled = !resolved || (context.challenge && won + lost + tied >= challengeHands);
     }
 
-    function showHand(row, cards, hideHoleCard = false) {
-      row.style.setProperty('--hand-count', cards.length);
-      row.replaceChildren(...cards.map((card, index) => cardView(card, { hidden: hideHoleCard && index === 1 })));
-    }
   };
 
   games.memory = context => {

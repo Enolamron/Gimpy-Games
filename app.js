@@ -253,7 +253,7 @@
     }, { className: 'control quiet', label: 'How to play' });
     help.innerHTML = `${icon('help')} Rules`;
     actions.append(help);
-    if (item.id !== 'slimeworks') actions.append(reset);
+    if (!['slimeworks', 'blackjack'].includes(item.id)) actions.append(reset);
     if (GimpyOnline.canPlay(item.id)) {
       const multiplayer = element('a', 'control primary', 'Multiplayer');
       multiplayer.href = `#room/${item.id}`;
