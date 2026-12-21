@@ -246,6 +246,7 @@ select.control option { background: #362341; color: #fff2dc; }
   .rune-grid { width: min(100%, 403px); }
   .rune-tile { aspect-ratio: auto; min-height: clamp(29px, calc((100svh - 435px) / 6), 63px); font-size: clamp(1.38rem, 6.9vw, 2.45rem); }
   .blackjack-table { --card-width: clamp(78px, min(36vw, calc((100svh - 378px) * .36)), 151px); gap: 7px; padding: 6px; }
+  .blackjack-wallet + .blackjack-table { --card-width: clamp(78px, min(33vw, calc((100svh - 440px) * .35)), 132px); }
   .blackjack-controls .control { min-height: 45px; }
   .lava-field { width: min(100%, max(240px, calc(100svh - 250px)), 520px); }
   .lava-guide ul { grid-template-columns: 1fr; }
